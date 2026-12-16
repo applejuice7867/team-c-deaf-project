@@ -1,60 +1,87 @@
-const CACHE_NAME = 'hk-deaf-transit-v3';
+const CACHE_NAME = 'hk-deaf-transit-v4';
 
-// Install: only create the cache. Do not precache — fetches during install often
-// fail on Cloudflare/other hosts (404, timing). Cache is filled by the fetch
-// handler when the page loads assets.
+const STATIC_ASSETS = [
+  '/',
+  '/index.html',
+  '/transport.html',
+  '/mtr.html',
+  '/bus.html',
+  '/minibus.html',
+  '/stt.html',
+  '/settings.html',
+  '/login.html',
+  '/style.css',
+  '/prefs.js',
+  '/hk-transit-api.js',
+  '/script.js',
+  '/firebase.js',
+  '/manifest.json',
+  '/images/logo.png',
+  '/images/icon-192.png',
+  '/images/icon-512.png'
+];
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then(() => {}));
-agtg  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(STATIC_ASSETS.map((url) => cache.add(url)))
+    )
+  );
+  self.skipWaiting();
 });
 
-// Activate: clean old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    })
+    caches.keys().then((cacheNames) =>
+      Promise.all(
+        cacheNames
+          .filter((name) => name !== CACHE_NAME)
+          .map((name) => caches.delete(name))
+      )
+    )
   );
   self.clients.claim();
 });
 
-// Fetch: only cache subresources (scripts, styles, etc.). Do NOT intercept
-// document/navigation requests — let the browser load pages from the network
-// so the site always works (avoids ERR_FAILED and "無法連上這個網站").
 self.addEventListener('fetch', (event) => {
-  if (!event.request.url.startsWith(self.location.origin)) {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+
+  // Never intercept cross-origin live transport APIs or Firebase
+  if (!request.url.startsWith(self.location.origin)) {
     return;
   }
 
-  // Critical: do not handle page navigations in the service worker.
-  // Let the browser fetch the document from Cloudflare so _redirects work.
-  if (event.request.mode === 'navigate') {
-    return;
-  }
-
-  event.respondWith(
-    caches.match(event.request).then((response) => {
-      if (response) {
-        return response;
-      }
-      return fetch(event.request).then((response) => {
-        if (!response || response.status !== 200 || response.type !== 'basic') {
+  // Network-first for HTML navigations so users always get fresh pages, falling back to cache offline
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
           return response;
-        }
-        const responseToCache = response.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseToCache);
-        });
-        return response;
-      }).catch(() => {
-        return caches.match(event.request);
-      });
+        })
+        .catch(() => caches.match(request).then((res) => res || caches.match('/index.html')))
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for same-origin static assets
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      const networkFetch = fetch(request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(() => cached);
+
+      return cached || networkFetch;
     })
   );
 });

@@ -1,175 +1,255 @@
 <!DOCTYPE html>
-<html lang="" id="html-root">
+<html lang="zh-HK">
 <head>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3849359736093231"
-     crossorigin="anonymous"></script>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Settings / 設定</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="調整字體大小、深淺色高對比模式、語言及雲端同步帳戶設定。" />
+  <meta name="theme-color" content="#d95f0e" />
+  <title>設定 | Settings - HK Deaf Elderly Transit Aid</title>
   <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="images/icon-192.png" />
+  <script src="prefs.js"></script>
 </head>
-<body>
-  <main>
-    <h1>
-      <span class="lang-zh">設定</span>
-      <span class="lang-en">Settings</span>
-    </h1>
+<body class="lang-zh-HK">
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="top-bar-left">
+        <a href="index.html" class="back-icon-btn">
+          ← <span class="lang-zh">主頁</span><span class="lang-en">Home</span>
+        </a>
+      </div>
+      <div class="top-bar-actions">
+        <button id="quick-font-toggle" class="pill-control" type="button" aria-label="調整字體大小">A+</button>
+        <button id="quick-lang-toggle" class="pill-control" type="button" aria-label="切換語言">EN</button>
+      </div>
+    </div>
+  </header>
 
-    <div style="margin-bottom:1rem;">
-      <div id="auth-status" style="font-weight:bold;margin-bottom:0.5rem;">未登入</div>
-      <button id="btn-sign-in" class="large-button" style="width:100%;max-width:320px;">
-        <span class="lang-zh">以 Google 登入</span>
-        <span class="lang-en">Sign in with Google</span>
-      </button>
-      <button id="btn-sign-out" class="large-button" style="width:100%;max-width:320px;display:none;">
-        <span class="lang-zh">登出</span>
-        <span class="lang-en">Sign Out</span>
-      </button>
+  <main class="app-main">
+    <div class="page-header">
+      <h1 class="page-title">
+        <span class="lang-zh">設定</span>
+        <span class="lang-en">Settings</span>
+      </h1>
+      <p class="page-subtitle">
+        <span class="lang-zh">調整字體大小、畫面顏色及語言，設定會即時生效</span>
+        <span class="lang-en">Customize text size, display theme, and language instantly</span>
+      </p>
     </div>
 
-    <div style="margin-bottom:2rem;">
-      <label for="language-select">
-        <span class="lang-zh">語言</span>
-        <span class="lang-en">Language</span>
+    <section class="card" aria-label="字體大小">
+      <span class="field-label">
+        <span class="lang-zh">字體大小（方便長者閱讀）</span>
+        <span class="lang-en">Text Size (Elderly Accessibility)</span>
+      </span>
+      <div class="segmented-control" role="group" aria-label="字體大小選擇">
+        <button class="seg-btn" type="button" data-font-option="normal">
+          <span class="lang-zh">標準</span><span class="lang-en">Standard</span>
+        </button>
+        <button class="seg-btn" type="button" data-font-option="large">
+          <span class="lang-zh">特大</span><span class="lang-en">Large</span>
+        </button>
+        <button class="seg-btn" type="button" data-font-option="xlarge">
+          <span class="lang-zh">超大</span><span class="lang-en">Extra Large</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="顯示主題">
+      <span class="field-label">
+        <span class="lang-zh">畫面主題（高對比）</span>
+        <span class="lang-en">Display Theme (High Contrast)</span>
+      </span>
+      <div class="segmented-control" role="group" aria-label="畫面主題選擇">
+        <button id="theme-light-btn" class="seg-btn" type="button">
+          <span class="lang-zh">☀️ 淺色護眼</span><span class="lang-en">☀️ Light</span>
+        </button>
+        <button id="theme-dark-btn" class="seg-btn" type="button">
+          <span class="lang-zh">🌙 深色高對比</span><span class="lang-en">🌙 Dark</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="語言設定">
+      <label for="language-select" class="field-label">
+        <span class="lang-zh">介面語言</span>
+        <span class="lang-en">Interface Language</span>
       </label>
-      <select id="language-select" style="width:100%;max-width:320px;">
-        <option value="zh-HK">中文</option>
+      <select id="language-select" class="select-control">
+        <option value="zh-HK">繁體中文（香港）</option>
         <option value="en">English</option>
       </select>
-    </div>
-    <div style="margin-bottom:2rem;">
-      <button id="theme-toggle-button" class="large-button" style="width:100%;max-width:320px;">
-      </button>
-    </div>
-    <div style="margin-bottom:2rem;">
-      <button id="save-settings" class="large-button" style="width:100%;max-width:320px;">
-        <span class="lang-zh">儲存設定</span>
-        <span class="lang-en">Save Settings</span>
-      </button>
-    </div>
+    </section>
+
+    <section class="card" aria-label="雲端帳戶同步">
+      <span class="field-label">
+        <span class="lang-zh">帳戶同步（選用）</span>
+        <span class="lang-en">Account Sync (Optional)</span>
+      </span>
+      <p id="auth-status" class="page-subtitle mb-sm">
+        <span class="lang-zh">未登入（所有功能均可免登入直接使用）</span>
+        <span class="lang-en">Not signed in (all features work without signing in)</span>
+      </p>
+      <div class="btn-row">
+        <button id="btn-sign-in" class="btn btn-secondary" type="button">
+          <span class="lang-zh">以 Google 登入</span>
+          <span class="lang-en">Sign in with Google</span>
+        </button>
+        <a id="btn-email-page" href="login.html" class="btn btn-secondary">
+          <span class="lang-zh">電郵登入</span>
+          <span class="lang-en">Email Login</span>
+        </a>
+        <button id="btn-sign-out" class="btn btn-danger hidden" type="button">
+          <span class="lang-zh">登出</span>
+          <span class="lang-en">Sign Out</span>
+        </button>
+      </div>
+    </section>
+
+    <button id="save-settings" class="btn btn-primary btn-block" type="button">
+      <span class="lang-zh">儲存設定</span>
+      <span class="lang-en">Save Settings</span>
+    </button>
   </main>
-  <div class="bottom-nav">
-    <button id="nav-home" class="nav-btn" aria-label="主頁">
-      <svg width="24px" height="24px" viewBox="0 0 24 24" stroke-width="1.5" fill="none" xmlns="http://www.w3.org/2000/svg" color="currentColor"><path d="M2 8L11.7317 3.13416C11.9006 3.04971 12.0994 3.04970 12.2683 3.13416L22 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M20 11V19C20 20.1046 19.1046 21 18 21H6C4.89543 21 4 20.1046 4 19V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-    </button>
-    <button id="nav-transport" class="nav-btn" aria-label="交通">
-      <svg width="24px" height="24px" viewBox="0 0 24 24" stroke-width="1.5" fill="none" xmlns="http://www.w3.org/2000/svg" color="currentColor"><path d="M7 16.01L7.01 15.9989" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M17 16.01L17.01 15.9989" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M3 12H21V19C21 19.5523 20.5523 20 20 20H4C3.44772 20 3 19.5523 3 19V12Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M21 8V6C21 3.79086 19.2091 2 17 2H7C4.79086 2 3 3.79086 3 6V8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7 8L17 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M4.5 20V21.9C4.5 22.2314 4.76863 22.5 5.1 22.5H7.9C8.23137 22.5 8.5 22.2314 8.5 21.9V20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><path d="M15.5 20V21.9C15.5 22.2314 15.7686 22.5 16.1 22.5H18.9C19.2314 22.5 19.5 22.2314 19.5 21.9V20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
-    </button>
-    <button id="nav-settings" class="nav-btn" aria-label="設定">
-      <img src="../images/setting-icon.png" alt="設定" class="settings-icon-light" style="height:32px;width:32px;object-fit:contain;" />
-      <img src="../images/settings-icon-dark.png" alt="設定" class="settings-icon-dark" style="height:32px;width:32px;object-fit:contain;" />
-    </button>
-  </div>
+
+  <nav class="bottom-nav" aria-label="主導覽列">
+    <div class="bottom-nav-inner">
+      <button id="nav-home" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5"/>
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+        </svg>
+        <span><span class="lang-zh">主頁</span><span class="lang-en">Home</span></span>
+      </button>
+      <button id="nav-transport" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6z"/>
+          <path d="M5 11h14"/>
+          <circle cx="8.5" cy="15" r="1"/>
+          <circle cx="15.5" cy="15" r="1"/>
+        </svg>
+        <span><span class="lang-zh">交通</span><span class="lang-en">Transit</span></span>
+      </button>
+      <button id="nav-stt" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="2" width="6" height="12" rx="3"/>
+          <path d="M5 10a7 7 0 0 0 14 0"/>
+          <path d="M12 17v5"/>
+        </svg>
+        <span><span class="lang-zh">語音</span><span class="lang-en">Speech</span></span>
+      </button>
+      <button id="nav-settings" class="nav-btn active" type="button" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span><span class="lang-zh">設定</span><span class="lang-en">Settings</span></span>
+      </button>
+    </div>
+  </nav>
+
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="firebase.js"></script>
-  <script src="prefs.js"></script>
   <script src="script.js"></script>
   <script>
-    // On DOMContentLoaded, set body class and UI to match saved settings, and wire Firebase auth
-    document.addEventListener('DOMContentLoaded', function() {
-      // Language
-      const lang = localStorage.getItem('lang') || 'zh-HK';
-      document.body.classList.remove('lang-zh-HK', 'lang-en');
-      document.body.classList.add(lang === 'en' ? 'lang-en' : 'lang-zh-HK');
-      document.getElementById('language-select').value = lang;
-      // Theme
-      let selectedTheme = localStorage.getItem('theme') || 'light';
-      const themeToggleBtn = document.getElementById('theme-toggle-button');
-      function setTheme(theme) {
-        selectedTheme = theme;
-        if (theme === 'dark') {
-          document.body.classList.add('dark-mode');
-          themeToggleBtn.innerHTML = `<svg class="theme-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="4"/>
-    <path d="M12 2v2"/>
-    <path d="M12 20v2"/>
-    <path d="M4.93 4.93l1.41 1.41"/>
-    <path d="M17.66 17.66l1.41 1.41"/>
-    <path d="M2 12h2"/>
-    <path d="M20 12h2"/>
-    <path d="M4.93 19.07l1.41-1.41"/>
-    <path d="M17.66 6.34l1.41-1.41"/>
-  </svg>`;
-        } else { // Light mode
-          document.body.classList.remove('dark-mode');
-          themeToggleBtn.innerHTML = `<svg class="theme-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M21 12.8A8.5 8.5 0 0 1 11.2 3a7 7 0 1 0 9.8 9.8Z"/>
-  </svg>`;
-        }
-      }
-      setTheme(selectedTheme);
-      themeToggleBtn.addEventListener('click', () => {
-        selectedTheme = (selectedTheme === 'dark' ? 'light' : 'dark');
-        setTheme(selectedTheme);
-      });
-
-      // Firebase Auth wiring
+    document.addEventListener('DOMContentLoaded', function () {
+      const prefs = window.AppPrefs;
+      const lightBtn = document.getElementById('theme-light-btn');
+      const darkBtn = document.getElementById('theme-dark-btn');
+      const langSelect = document.getElementById('language-select');
+      const saveBtn = document.getElementById('save-settings');
       const signInBtn = document.getElementById('btn-sign-in');
+      const emailPageBtn = document.getElementById('btn-email-page');
       const signOutBtn = document.getElementById('btn-sign-out');
       const authStatus = document.getElementById('auth-status');
 
+      function syncThemeButtons() {
+        const cur = prefs.getTheme();
+        lightBtn.classList.toggle('active', cur === 'light');
+        darkBtn.classList.toggle('active', cur === 'dark');
+        lightBtn.setAttribute('aria-pressed', cur === 'light' ? 'true' : 'false');
+        darkBtn.setAttribute('aria-pressed', cur === 'dark' ? 'true' : 'false');
+      }
+
+      syncThemeButtons();
+      langSelect.value = prefs.getLang();
+
+      document.querySelectorAll('[data-font-option]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          prefs.applyFontSize(btn.getAttribute('data-font-option'), true);
+        });
+      });
+
+      lightBtn.addEventListener('click', () => {
+        prefs.applyTheme('light', true);
+        syncThemeButtons();
+      });
+
+      darkBtn.addEventListener('click', () => {
+        prefs.applyTheme('dark', true);
+        syncThemeButtons();
+      });
+
+      langSelect.addEventListener('change', () => {
+        prefs.applyLanguage(langSelect.value, true);
+      });
+
+      saveBtn.addEventListener('click', async () => {
+        const lang = langSelect.value;
+        const theme = prefs.getTheme();
+        const fontSize = prefs.getFontSize();
+        prefs.applyLanguage(lang, true);
+        prefs.applyTheme(theme, true);
+        prefs.applyFontSize(fontSize, true);
+        await prefs.saveToCloud({ lang, theme, fontSize });
+        prefs.showToast(lang === 'en' ? 'Settings saved!' : '設定已儲存！');
+      });
+
+      let latestUser = null;
       function updateAuthUI(user) {
-        const langNow = localStorage.getItem('lang') || 'zh-HK';
+        latestUser = user;
+        const isEn = prefs.getLang() === 'en';
         if (user) {
-          if (authStatus) authStatus.textContent = langNow === 'en' ? `Signed in as ${user.email || user.displayName || user.uid}` : `已登入：${user.email || user.displayName || user.uid}`;
-          if (signInBtn) signInBtn.style.display = 'none';
-          if (signOutBtn) signOutBtn.style.display = 'inline-block';
+          authStatus.textContent = isEn
+            ? `Signed in as ${user.email || user.displayName || user.uid}`
+            : `已登入：${user.email || user.displayName || user.uid}`;
+          signInBtn.classList.add('hidden');
+          emailPageBtn.classList.add('hidden');
+          signOutBtn.classList.remove('hidden');
         } else {
-          if (authStatus) authStatus.textContent = langNow === 'en' ? 'Not signed in' : '未登入';
-          if (signInBtn) signInBtn.style.display = 'inline-block';
-          if (signOutBtn) signOutBtn.style.display = 'none';
+          authStatus.textContent = isEn
+            ? 'Not signed in (all features work without signing in)'
+            : '未登入（所有功能均可免登入直接使用）';
+          signInBtn.classList.remove('hidden');
+          emailPageBtn.classList.remove('hidden');
+          signOutBtn.classList.add('hidden');
         }
       }
+
+      updateAuthUI(null);
+      window.addEventListener('app:langchange', () => updateAuthUI(latestUser));
 
       if (window.firebaseReady && window.auth) {
         window.auth.onAuthStateChanged(updateAuthUI);
-
-        if (signInBtn) {
-          signInBtn.addEventListener('click', async function() {
-            try {
-              const provider = new firebase.auth.GoogleAuthProvider();
-              await window.auth.signInWithPopup(provider);
-            } catch (e) {
-              console.warn('Sign-in failed:', e);
-              alert('Sign-in failed: ' + (e && e.message ? e.message : e));
-            }
-          });
-        }
-        if (signOutBtn) {
-          signOutBtn.addEventListener('click', async function() {
-            try {
-              await window.auth.signOut();
-            } catch (e) {
-              console.warn('Sign-out failed:', e);
-            }
-          });
-        }
-      }
-
-      // Save Settings button
-      document.getElementById('save-settings').addEventListener('click', async function() {
-        const currentLang = document.getElementById('language-select').value;
-        localStorage.setItem('lang', currentLang);
-        localStorage.setItem('theme', selectedTheme);
-
-        // Save to Firestore if signed in
-        if (window.firebaseReady && window.auth && window.db && window.auth.currentUser) {
+        signInBtn.addEventListener('click', async () => {
           try {
-            const uid = window.auth.currentUser.uid;
-            await window.db.collection('users').doc(uid).set({
-              lang: currentLang,
-              theme: selectedTheme,
-              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            }, { merge: true });
+            const provider = new firebase.auth.GoogleAuthProvider();
+            await window.auth.signInWithPopup(provider);
+            prefs.showToast(prefs.getLang() === 'en' ? 'Signed in!' : '登入成功！');
           } catch (e) {
-            console.warn('Saving prefs to Firestore failed:', e);
+            prefs.showToast((e && e.message) || 'Sign-in failed');
           }
-        }
-        alert(currentLang === 'en' ? 'Settings saved!' : '設定已儲存！');
-        window.location.reload();
-      });
+        });
+        signOutBtn.addEventListener('click', async () => {
+          try {
+            await window.auth.signOut();
+            prefs.showToast(prefs.getLang() === 'en' ? 'Signed out.' : '已登出。');
+          } catch (_) {}
+        });
+      }
     });
   </script>
 </body>

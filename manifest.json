@@ -1,16 +1,15 @@
 {
-  "name": "HK Transit Aid",
-  "short_name": "TransitAid",
-  "description": "Smart transport companion for deaf and hard-of-hearing elderly in Hong Kong",
-  "lang": "en-HK",
+  "name": "HK Deaf Elderly Transit Aid",
+  "short_name": "Transit Aid",
+  "description": "Elderly-friendly Hong Kong public transport arrival times (MTR, KMB, Citybus, Green Minibus) and Cantonese Speech-to-Text companion",
+  "lang": "zh-HK",
   "dir": "ltr",
-  "start_url": "/",
+  "start_url": "/index.html",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "fullscreen"],
   "orientation": "portrait-primary",
-  "background_color": "#FFFFFF",
-  "theme_color": "#000000",
+  "background_color": "#faf7f2",
+  "theme_color": "#d95f0e",
   "categories": ["navigation", "accessibility", "travel"],
   "icons": [
     {
@@ -26,32 +25,24 @@
       "purpose": "any maskable"
     }
   ],
-    "shortcuts": [
+  "shortcuts": [
     {
-        "name": "MTR",
-        "short_name": "MTR",
-        "description": "Open MTR assistance",
-        "url": "/mtr.html"
+      "name": "MTR Live Trains",
+      "short_name": "MTR",
+      "description": "Check MTR live arrival times",
+      "url": "/mtr.html"
     },
     {
-        "name": "Street Transport",
-        "short_name": "STT",
-        "description": "Open street transport assistance",
-        "url": "/stt.html"
-    }
-    ],
-  "screenshots": [
-    {
-      "src": "images/creamshot.png",
-      "sizes": "1080x1920",
-      "type": "image/png",
-      "form_factor": "narrow"
+      "name": "Bus Live ETA",
+      "short_name": "Bus",
+      "description": "Check KMB & Citybus arrivals",
+      "url": "/bus.html"
     },
     {
-      "src": "images/transport-creamshot.png",
-      "sizes": "1920x1080",
-      "type": "image/png",
-      "form_factor": "wide"
+      "name": "Speech to Text",
+      "short_name": "STT",
+      "description": "Open Cantonese Speech-to-Text",
+      "url": "/stt.html"
     }
   ]
 }

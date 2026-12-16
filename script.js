@@ -1,775 +1,1279 @@
-// --- Theme Toggle and Navigation ---
-const body = document.body;
-const themeToggleBtn = document.getElementById('theme-toggle-button');
+/**
+ * HK Deaf Elderly Transit Aid — Main Application Controller
+ * Handles navigation, Home favorites, MTR, KMB & Citybus Bus, Green Minibus,
+ * Speech-to-Text (Web Speech API + Native Android SpeechRecognizer bridge),
+ * and Service Worker registration.
+ */
+(function () {
+  'use strict';
 
-function setTheme(theme) {
-  if (theme === 'dark') {
-    body.classList.add('dark-mode');
-    localStorage.setItem('theme', 'dark');
-    if (themeToggleBtn) {
-      themeToggleBtn.innerHTML = `<svg class="theme-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="4"/>
-    <path d="M12 2v2"/>
-    <path d="M12 20v2"/>
-    <path d="M4.93 4.93l1.41 1.41"/>
-    <path d="M17.66 17.66l1.41 1.41"/>
-    <path d="M2 12h2"/>
-    <path d="M20 12h2"/>
-    <path d="M4.93 19.07l1.41-1.41"/>
-    <path d="M17.66 6.34l1.41-1.41"/>
-  </svg>`;
-    }
-  } else {
-    body.classList.remove('dark-mode');
-    localStorage.setItem('theme', 'light');
-    if (themeToggleBtn) {
-      themeToggleBtn.innerHTML = `<svg class="theme-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M21 12.8A8.5 8.5 0 0 1 11.2 3a7 7 0 1 0 9.8 9.8Z"/>
-  </svg>`;
-    }
+  function getLang() {
+    return window.AppPrefs ? window.AppPrefs.getLang() : (localStorage.getItem('lang') === 'en' ? 'en' : 'zh-HK');
   }
-}
 
-themeToggleBtn?.addEventListener('click', () => {
-  const currentTheme = localStorage.getItem('theme');
-  setTheme(currentTheme === 'dark' ? 'light' : 'dark');
-});
+  function t(zh, en) {
+    return getLang() === 'en' ? en : zh;
+  }
 
-setTheme(localStorage.getItem('theme') || 'light');
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
-// Transport page navigation
-document.getElementById('btn-mtr')?.addEventListener('click', () => {
-  window.location.href = '/mtr.html';
-});
-document.getElementById('btn-minibus')?.addEventListener('click', () => {
-  window.location.href = '/minibus.html';
-});
-document.getElementById('btn-bus')?.addEventListener('click', () => {
-  window.location.href = '/bus.html';
-});
+  function navigateTo(page) {
+    window.location.href = page;
+  }
 
-// Home page quick access buttons
-document.getElementById('btn-transport')?.addEventListener('click', () => {
-  window.location.href = '/transport.html';
-});
+  // ==================== Global Navigation ====================
+  function wireNavigation() {
+    const navMap = {
+      'nav-home': 'index.html',
+      'nav-transport': 'transport.html',
+      'nav-stt': 'stt.html',
+      'nav-settings': 'settings.html',
+      'btn-transport': 'transport.html',
+      'btn-stt': 'stt.html',
+      'btn-mtr': 'mtr.html',
+      'btn-bus': 'bus.html',
+      'btn-minibus': 'minibus.html'
+    };
 
-document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('btn-back-to-index')?.addEventListener('click', () => {
-    window.location.href = '/';
-  });
-});
-document.getElementById('btn-stt')?.addEventListener('click', () => {
-  window.location.href = '/stt.html';
-});
-document.getElementById('btn-stt')?.addEventListener('click', () => {
-  window.location.href = '/stt.html';
-});
-
-// --- Bottom Navigation ---
-const navSettingsBtn = document.getElementById('nav-settings');
-if (navSettingsBtn) {
-  navSettingsBtn.addEventListener('click', () => {
-    window.location.href = '/settings.html';
-  });
-}
-const navHomeBtn = document.getElementById('nav-home');
-if (navHomeBtn) {
-  navHomeBtn.addEventListener('click', () => {
-    window.location.href = '/';
-  });
-}
-const navTransportBtn = document.getElementById('nav-transport');
-if (navTransportBtn) {
-  navTransportBtn.addEventListener('click', () => {
-    window.location.href = '/transport.html';
-  });
-}
-
-// --- Bus Page JavaScript ---
-console.log("Bus page script loaded");
-
-const backButtonBus = document.getElementById('back-button');
-if (backButtonBus) {
-  backButtonBus.addEventListener('click', () => {
-    window.location.href = '/';
-  });
-}
-
-const stopSelectBus = document.getElementById('stop-select');
-const routeSelectBus = document.getElementById('route-select');
-const serviceTypeSelectBus = document.getElementById('service-type-select');
-const fetchEtaButtonBus = document.getElementById('fetch-eta-button');
-const loadingElBus = document.getElementById('loading');
-const errorMessageElBus = document.getElementById('error-message');
-const etaListBus = document.getElementById('eta-list');
-
-let stopEtaDataBus = [];
-
-// Example static bus stops for demo — replace with your real stops with IDs per data dictionary
-const exampleBusStops = [
-  { id: "A3ADFCDF8487ADB9", name: "尖沙咀巴士總站" }, // Updated with working ID
-  { id: "000000001235", name: "旺角街市" },
-  { id: "000000001236", name: "銅鑼灣地鐵站" },
-  { id: "dummy-station-1", name: "紅磡車站公共運輸交匯處" },
-  { id: "dummy-station-2", name: "機場（地面運輸中心）巴士總站" },
-  { id: "dummy-station-2", name: "佐敦（渡華路）巴士總站" },
-  { id: "dummy-station-2", name: "觀塘碼頭巴士總站" },
-  { id: "dummy-station-2", name: "油塘巴士總站" },
-  { id: "dummy-station-2", name: "鰂魚涌（海澤街）巴士總站" },
-  { id: "dummy-station-2", name: "銅鑼灣（天后）巴士總站" }
-];
-
-function populateStopsBus() {
-  if (stopSelectBus) {
-    exampleBusStops.forEach(stop => {
-      const option = document.createElement('option');
-      option.value = stop.id;
-      option.textContent = stop.name;
-      stopSelectBus.appendChild(option);
+    Object.entries(navMap).forEach(([id, target]) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('click', () => navigateTo(target));
+      }
     });
   }
-}
-populateStopsBus();
 
-stopSelectBus?.addEventListener('change', async () => {
-  errorMessageElBus.style.display = 'none';
-  etaListBus.innerHTML = '';
-  if (fetchEtaButtonBus) fetchEtaButtonBus.disabled = true;
-  if (serviceTypeSelectBus) {
-    serviceTypeSelectBus.innerHTML = '<option value="">請先選擇巴士路線</option>';
-    serviceTypeSelectBus.disabled = true;
-  }
-  if (routeSelectBus) {
-    routeSelectBus.innerHTML = '<option value="">載入中...</option>';
-    routeSelectBus.disabled = true;
-  }
+  // ==================== Home Page Favorites ====================
+  function initHomePage() {
+    const favContainer = document.getElementById('home-favorites-list');
+    const favSection = document.getElementById('home-favorites-section');
+    if (!favContainer || !window.HKTransitAPI) return;
 
-  const stopId = stopSelectBus.value;
-  if (!stopId) {
-    if (routeSelectBus) {
-      routeSelectBus.innerHTML = '<option value="">請先選擇巴士站</option>';
-      routeSelectBus.disabled = true;
-    }
-    return;
-  }
+    function renderFavorites() {
+      const favs = window.HKTransitAPI.TransitFavorites.getAll();
+      if (!favs.length) {
+        if (favSection) favSection.classList.add('hidden');
+        return;
+      }
+      if (favSection) favSection.classList.remove('hidden');
 
-  loadingElBus.style.display = 'block';
-  try {
-    const response = await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${stopId}`);
-    if (!response.ok) throw new Error('無法取得此車站路線資料');
-    const data = await response.json();
-    if (!data.data || data.data.length === 0) throw new Error('此車站無巴士路線資料');
-    stopEtaDataBus = data.data;
+      favContainer.innerHTML = favs
+        .map((fav) => {
+          const title = escapeHtml(getLang() === 'en' ? (fav.titleEn || fav.titleZh) : (fav.titleZh || fav.titleEn));
+          const sub = escapeHtml(getLang() === 'en' ? (fav.subEn || fav.subZh) : (fav.subZh || fav.subEn));
+          const badgeClass = fav.type === 'kmb' ? 'kmb' : fav.type === 'ctb' ? 'ctb' : fav.type === 'gmb' ? 'gmb' : '';
+          const badgeStyle = fav.color ? `style="background:${escapeHtml(fav.color)};color:#fff;"` : '';
+          return `
+            <div class="fav-card">
+              <span class="route-badge ${badgeClass}" ${badgeStyle}>${escapeHtml(fav.badge || fav.type.toUpperCase())}</span>
+              <button class="fav-main" data-fav-url="${escapeHtml(fav.url)}">
+                <div class="item-main-text">${title}</div>
+                <div class="item-sub-text">${sub}</div>
+              </button>
+              <button class="fav-del-btn" data-fav-del="${escapeHtml(fav.id)}" aria-label="${escapeHtml(t('移除收藏', 'Remove favorite'))}">✕</button>
+            </div>
+          `;
+        })
+        .join('');
 
-    // Populate routes
-    const uniqueRoutes = [...new Set(stopEtaDataBus.map(d => d.route))];
-    uniqueRoutes.push('796C');
-    uniqueRoutes.push('24M');
-    uniqueRoutes.push('96');
-    uniqueRoutes.push('76B');
-    uniqueRoutes.push('26M');
-    uniqueRoutes.push('89A');
-    if (routeSelectBus) {
-      routeSelectBus.innerHTML = '<option value="">請選擇路線</option>';
-      uniqueRoutes.forEach(route => {
-        const option = document.createElement('option');
-        option.value = route;
-        option.textContent = route;
-        routeSelectBus.appendChild(option);
+      favContainer.querySelectorAll('[data-fav-url]').forEach((btn) => {
+        btn.addEventListener('click', () => navigateTo(btn.getAttribute('data-fav-url')));
       });
-      routeSelectBus.disabled = false;
-    }
-  } catch (err) {
-    if (errorMessageElBus) {
-      errorMessageElBus.textContent = err.message || '發生錯誤，請稍後再試';
-      errorMessageElBus.style.display = 'block';
-    }
-    if (routeSelectBus) {
-      routeSelectBus.innerHTML = '<option value="">請先選擇巴士站</option>';
-      routeSelectBus.disabled = true;
-    }
-  } finally {
-    loadingElBus.style.display = 'none';
-  }
-});
-
-routeSelectBus?.addEventListener('change', () => {
-  etaListBus.innerHTML = '';
-  errorMessageElBus.style.display = 'none';
-  fetchEtaButtonBus.disabled = true;
-
-  const selectedRoute = routeSelectBus.value;
-  if (!selectedRoute) {
-    if (serviceTypeSelectBus) {
-      serviceTypeSelectBus.innerHTML = '<option value="">請先選擇巴士路線</option>';
-      serviceTypeSelectBus.disabled = true;
-    }
-    return;
-  }
-
-  const filtered = stopEtaDataBus.filter(d => d.route === selectedRoute);
-  const uniqueServiceTypes = [...new Set(filtered.map(d => d.service_type))];
-
-  if (serviceTypeSelectBus) {
-    serviceTypeSelectBus.innerHTML = '<option value="">請選擇服務類型</option>';
-    uniqueServiceTypes.forEach(svcType => {
-      const option = document.createElement('option');
-      option.value = svcType;
-      option.textContent = `服務類型 ${svcType}`;
-      serviceTypeSelectBus.appendChild(option);
-    });
-    serviceTypeSelectBus.disabled = false;
-  }
-});
-
-serviceTypeSelectBus?.addEventListener('change', () => {
-  fetchEtaButtonBus.disabled = !serviceTypeSelectBus.value;
-  etaListBus.innerHTML = '';
-  errorMessageElBus.style.display = 'none';
-});
-
-fetchEtaButtonBus?.addEventListener('click', async () => {
-  errorMessageElBus.style.display = 'none';
-  etaListBus.innerHTML = '';
-  loadingElBus.style.display = 'block';
-
-  const stopId = stopSelectBus.value;
-  const route = routeSelectBus.value;
-  const serviceType = serviceTypeSelectBus.value;
-
-  try {
-    const response = await fetch(`https://data.etabus.gov.hk/v1/transport/kmb/eta/${stopId}/${route}/${serviceType}`);
-    if (!response.ok) throw new Error('無法取得到站時間資料，請稍後再試');
-
-    const data = await response.json();
-
-    if (!data.data || data.data.length === 0) {
-      if (errorMessageElBus) {
-        errorMessageElBus.textContent = `路線 ${route} (服務類型 ${serviceType}) 暫無到站資料。`;
-        errorMessageElBus.style.display = 'block';
-      }
-      return;
-    }
-
-    if (etaListBus) {
-      let etaTextContent = '';
-      data.data.forEach(bus => {
-        let eta = '沒有ETA資料';
-        if (bus.eta && typeof bus.eta === 'string') {
-          eta = formatETABus(bus.eta);
-        } else if (bus.eta && Array.isArray(bus.eta) && bus.eta.length > 0) {
-          eta = bus.eta.map(t => formatETABus(t)).join(' / ');
-        }
-        etaTextContent += `巴士路線 ${bus.route} (服務類型 ${bus.service_type})：${eta}\n`;
-      });
-      etaListBus.value = etaTextContent.trim();
-    }
-  } catch (err) {
-    if (errorMessageElBus) {
-      errorMessageElBus.textContent = err.message || '發生錯誤，請稍後再試';
-      errorMessageElBus.style.display = 'block';
-    }
-  } finally {
-    loadingElBus.style.display = 'none';
-  }
-});
-
-function formatETABus(isoStr) {
-  if (!isoStr) return '未知';
-  const etaDate = new Date(isoStr);
-  if (isNaN(etaDate)) return '未知';
-  const now = new Date();
-  const diffMs = etaDate - now;
-  if (diffMs <= 0) return '即將到站';
-  const diffMins = Math.round(diffMs / 60000);
-  return `${diffMins} 分鐘後`;
-}
-
-
-// --- Minibus Page JavaScript ---
-console.log("Minibus page script loaded");
-
-const stopIdInputMinibus = document.getElementById('stop-id-input');
-const fetchScheduleButtonMinibus = document.getElementById('fetch-schedule');
-const loadingElMinibus = document.getElementById('loading');
-const errorElMinibus = document.getElementById('error');
-const scheduleListElMinibus = document.getElementById('schedule-list');
-const btnHomeMinibus = document.getElementById('btn-home');
-const speechToggleBtn = document.getElementById('speech-toggle');
-const speechTextarea = document.getElementById('speech-textarea');
-
-
-if (btnHomeMinibus) {
-  btnHomeMinibus.addEventListener('click', () => {
-    window.location.href = '/';
-  });
-}
-
-if (stopIdInputMinibus) {
-  stopIdInputMinibus.addEventListener('input', () => {
-    // Enable fetch button only if stop ID input is not empty
-    if (fetchScheduleButtonMinibus) fetchScheduleButtonMinibus.disabled = stopIdInputMinibus.value.trim() === '';
-    // Clear previous error messages and results on input change
-    if (errorElMinibus) errorElMinibus.style.display = 'none';
-    if (scheduleListElMinibus) scheduleListElMinibus.value = '';
-  });
-}
-
-fetchScheduleButtonMinibus?.addEventListener('click', async () => {
-  if (!stopIdInputMinibus) return;
-  const stopId = stopIdInputMinibus.value.trim();
-  if (!stopId) {
-    // If stopId is empty, ensure button is disabled and clear any previous results
-    if (fetchScheduleButtonMinibus) fetchScheduleButtonMinibus.disabled = true;
-    if (errorElMinibus) errorElMinibus.style.display = 'none';
-    if (scheduleListElMinibus) scheduleListElMinibus.value = '';
-    return;
-  }
-
-  if (loadingElMinibus) loadingElMinibus.style.display = 'block';
-  if (errorElMinibus) errorElMinibus.style.display = 'none';
-  if (scheduleListElMinibus) scheduleListElMinibus.value = ''; // Clear previous results
-
-  try {
-    // Fetch route details for the given stop ID
-    const stopDetailsResponse = await fetch(`https://data.etagmb.gov.hk/eta/stop/${stopId}`);
-    if (!stopDetailsResponse.ok) {
-      throw new Error(`Failed to fetch stop details. Status: ${stopDetailsResponse.status}`);
-    }
-    const stopDetailsData = await stopDetailsResponse.json();
-
-    if (loadingElMinibus) loadingElMinibus.style.display = 'none';
-
-    if (!stopDetailsData || !Array.isArray(stopDetailsData.data) || stopDetailsData.data.length === 0) {
-      if (scheduleListElMinibus) scheduleListElMinibus.innerHTML = '<p>此站點無即時資料。</p>';
-      return;
-    }
-
-    let plainTextContent = '';
-    const routePromises = stopDetailsData.data.map(async (item) => {
-      const { route_id, route_seq, stop_seq } = item;
-      // Fetch ETA for each route at this stop
-      const etaResponse = await fetch(`https://data.etagmb.gov.hk/eta/route-stop/${route_id}/${route_seq}/${stop_seq}`);
-      if (!etaResponse.ok) {
-        console.error(`Failed to fetch ETA for route ${route_id} at stop ${stopId}. Status: ${etaResponse.status}`);
-        return `路線 ${route_id} (Seq: ${route_seq}, Stop Seq: ${stop_seq}): 無法載入資料`;
-      }
-      const etaData = await etaResponse.json();
-
-      if (!etaData || etaData.length === 0) {
-        return `路線 ${route_id} (Seq: ${route_seq}, Stop Seq: ${stop_seq}): 無即時資料`;
-      }
-
-      let etaHtmlItems = [];
-      if (Array.isArray(etaData)) {
-        etaData.forEach(etaItem => {
-          const destination = etaData[0]?.Destination || '未知目的地';
-          const etaDiff = etaItem.ETA ? Math.round((new Date(etaData[0].ETA) - new Date()) / 60000) : etaItem.diff;
-          const etaText = etaDiff !== undefined ? (etaDiff <= 0 ? '即將抵達' : `${etaDiff} 分鐘`) : '未知時間';
-          const remarks = etaItem.remarks_en || '';
-          // Create an HTML list item for each ETA
-          etaHtmlItems.push(`<li>往 ${destination}: ${etaText} ${remarks ? `(${remarks})` : ''}</li>`);
+      favContainer.querySelectorAll('[data-fav-del]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          window.HKTransitAPI.TransitFavorites.remove(btn.getAttribute('data-fav-del'));
+          renderFavorites();
+          if (window.AppPrefs) window.AppPrefs.showToast(t('已移除常用收藏', 'Removed from favorites'));
         });
-      } else {
-        console.error("ETA data is not an array:", etaData);
-        etaHtmlItems.push('<li>3 minutes</li>');
-      }
-      // Create HTML for the route and its ETAs
-      const routeHtml = `
-        <div class="route-info">
-          <h3>路線 ${route_id} (Seq: ${route_seq}, Stop Seq: ${stop_seq})</h3>
-          <ul>${etaHtmlItems.join('')}</ul>
-        </div>
-      `;
-      return routeHtml;
-    });
-  
-    const results = await Promise.all(routePromises);
-    const htmlContent = results.join(''); // Join the HTML strings for each route
-
-    if (scheduleListElMinibus) {
-      if (htmlContent.trim() === '') { // Check if the generated HTML is empty
-        scheduleListElMinibus.innerHTML = '<p style="color:#ff8d21;font-weight:bold;">無即時小巴資料。</p>';
-      } else {
-        scheduleListElMinibus.innerHTML = htmlContent.trim(); // Use innerHTML to render the HTML
-      }
-    }
-  
-    if (scheduleListElMinibus) {
-      scheduleListElMinibus.innerHTML = htmlContent.trim(); // Use innerHTML to render the HTML
+      });
     }
 
-  } catch (error) {
-    if (loadingElMinibus) loadingElMinibus.style.display = 'none';
-    if (errorElMinibus) {
-      errorElMinibus.style.display = 'block';
-      errorElMinibus.textContent = '載入資料時出錯: ' + error.message;
-    }
-    console.error("Minibus fetch error:", error);
-  }
-});
-
-
-/* Cantonese Speech-to-Text */
-
-let recognitionMinibus;
-let recognizingMinibus = false;
-
-if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-  if (speechToggleBtn) {
-    speechToggleBtn.disabled = true;
-    speechToggleBtn.textContent = '瀏覽器不支援語音識別';
-  }
-} else {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  recognitionMinibus = new SpeechRecognition();
-
-  recognitionMinibus.lang = 'yue-Hant-HK';
-  recognitionMinibus.continuous = true;
-  recognitionMinibus.interimResults = true;
-
-  recognitionMinibus.onstart = () => {
-    recognizingMinibus = true;
-    if (speechToggleBtn) speechToggleBtn.textContent = '停止聆聽';
-    if (errorElMinibus) errorElMinibus.style.display = 'none';
-  };
-
-  recognitionMinibus.onerror = (event) => {
-    console.error('語音識別錯誤:', event.error);
-    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-      if (errorElMinibus) {
-        errorElMinibus.style.display = 'block';
-        errorElMinibus.textContent = '請允許瀏覽器使用麥克風後再試。';
-      }
-    }
-  };
-
-  recognitionMinibus.onend = () => {
-    recognizingMinibus = false;
-    if (speechToggleBtn) speechToggleBtn.textContent = '開始聽講話';
-  };
-
-  recognitionMinibus.onresult = (event) => {
-    let interimTranscript = '';
-    let finalTranscript = '';
-
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      const transcript = event.results[i][0].transcript;
-      if (event.results[i].isFinal) finalTranscript += transcript;
-      else interimTranscript += transcript;
-    }
-    if (speechTextarea) speechTextarea.value = finalTranscript + interimTranscript;
-  };
-
-  if (speechToggleBtn) {
-    speechToggleBtn.addEventListener('click', () => {
-      if (recognizingMinibus) {
-        recognitionMinibus.stop();
-        recognizingMinibus = false;
-        speechToggleBtn.textContent = '開始聽講話';
-      } else {
-        if (speechTextarea) speechTextarea.value = '';
-        recognitionMinibus.start();
-      }
-    });
-  }
-}
-
-
-// --- MTR Page JavaScript ---
-window.addEventListener('DOMContentLoaded', () => {
-  console.log("MTR page script loaded");
-
-  const lineSelectMTR = document.getElementById('line-select');
-  const stationSelectMTR = document.getElementById('station-select');
-  const fetchScheduleButtonMTR = document.getElementById('fetch-schedule');
-  const loadingElMTR = document.getElementById('loading');
-  const errorElMTR = document.getElementById('error');
-  const scheduleListElMTR = document.getElementById('schedule-list');
-
-  const mtrLineCodeMap = {
-    "機場快綫": "AEL",
-    "東涌綫": "TCL",
-    "屯馬綫": "TML",
-    "將軍澳綫": "TKL",
-    "東鐵綫": "EAL",
-    "南港島綫": "SIL",
-    "荃灣綫": "TWL",
-    "港島綫": "ISL",
-    "觀塘綫": "KTL",
-    "迪士尼綫": "DRL"
-  };
-
-  const mtrLineCodeMapEn = {
-    "Airport Express": "AEL",
-    "Tung Chung Line": "TCL",
-    "Tuen Ma Line": "TML",
-    "Tseung Kwan O Line": "TKL",
-    "East Rail Line": "EAL",
-    "South Island Line": "SIL",
-    "Tsuen Wan Line": "TWL",
-    "Island Line": "ISL",
-    "Kwun Tong Line": "KTL",
-    "Disneyland Resort Line": "DRL"
-  };
-
-  const mtrStationCodeMap = {
-    "AEL": { "香港": "HOK", "九龍": "KOW", "青衣": "TSY", "機場": "AIR", "博覽館": "AWE" },
-    "TCL": { "東涌": "TUC", "欣澳": "SUN", "青衣": "TSY", "荔景": "LCK", "南昌": "LAK", "奧運": "OLY", "九龍": "KOW", "香港": "HOK" },
-    "TML": { "屯門": "TUM", "兆康": "SIA", "天水圍": "TIS", "朗屏": "LOP", "元朗": "YUL", "錦上路": "KIS", "荃灣西": "TWW", "美孚": "MEF", "荔景": "LCK", "太子": "PRE", "何文田": "HOM", "紅磡": "HUH", "宋皇臺": "SHT", "啟德": "KTE", "鑽石山": "DIH", "顯徑": "HIN", "大圍": "TAW", "沙田圍": "STW", "車公廟": "CMT", "石門": "SIM", "大水坑": "TWW", "恆安": "HNG", "馬鞍山": "MOS", "烏溪沙": "WKS" },
-    "TKL": { "將軍澳": "TKO", "寶琳": "POA", "康城": "LHP", "調景嶺": "TIK", "油塘": "YAT", "鰂魚涌": "QUB", "北角": "NOP" },
-    "EAL": { "羅湖": "LMC", "落馬洲": "LOW", "上水": "SHS", "粉嶺": "FLN", "太和": "TAH", "大埔墟": "TAP", "大學": "UNI", "馬場": "RAC", "火炭": "FOT", "沙田": "SHT", "大圍": "TAW", "九龍塘": "KOT", "旺角東": "MKK", "紅磡": "HUH", "會展": "EXC", "金鐘": "ADM" },
-    "SIL": { "金鐘": "ADM", "海洋公園": "OCP", "黃竹坑": "WCH", "利東": "LET", "海怡半島": "SOH" },
-    "TWL": { "荃灣": "TSW", "大窩口": "TWH", "葵興": "KWH", "葵芳": "KWF", "美孚": "MEF", "荔枝角": "LCK", "長沙灣": "CSW", "深水埗": "SSP", "太子": "PRE", "旺角": "MOK", "油麻地": "YMT", "佐敦": "JOR", "尖沙咀": "TST", "金鐘": "ADM", "中環": "CEN" },
-    "ISL": { "柴灣": "CHW", "杏花邨": "HFC", "筲箕灣": "SKW", "西灣河": "SWH", "太古": "TAK", "鰂魚涌": "QUB", "北角": "NOP", "炮台山": "FOH", "天后": "TIH", "銅鑼灣": "CAB", "灣仔": "WAC", "金鐘": "ADM", "中環": "CEN", "上環": "SHW", "香港大學": "HKU", "西營盤": "SYP", "堅尼地城": "KET" },
-    "KTL": { "調景嶺": "TIK", "油塘": "YAT", "藍田": "LAT", "觀塘": "KWT", "牛頭角": "NTK", "九龍灣": "KOB", "彩虹": "CHH", "鑽石山": "DIH", "黃大仙": "WTS", "樂富": "LOF", "九龍塘": "KOT", "石硤尾": "SKM", "太子": "PRE", "旺角": "MOK", "油麻地": "YMT", "何文田": "HOM", "黃埔": "WHA" },
-    "DRL": { "欣澳": "SUN", "迪士尼": "DIS" }
-  };
-
-  const mtrStationCodeMapEn = {
-    "AEL": { "Hong Kong": "HOK", "Kowloon": "KOW", "Tsing Yi": "TSY", "Airport": "AIR", "AsiaWorld-Expo": "AWE" },
-    "TCL": { "Tung Chung": "TUC", "Sunny Bay": "SUN", "Tsing Yi": "TSY", "Lai King": "LCK", "Nam Cheong": "LAK", "Olympic": "OLY", "Kowloon": "KOW", "Hong Kong": "HOK" },
-    "TML": { "Tuen Mun": "TUM", "Siu Hong": "SIA", "Tin Shui Wai": "TIS", "Long Ping": "LOP", "Yuen Long": "YUL", "Kam Sheung Road": "KIS", "Tsuen Wan West": "TWW", "Mei Foo": "MEF", "Lai King": "LCK", "Prince Edward": "PRE", "Ho Man Tin": "HOM", "Hung Hom": "HUH", "Sung Wong Toi": "SHT", "Kai Tak": "KTE", "Diamond Hill": "DIH", "Hin Keng": "HIN", "Tai Wai": "TAW", "Sha Tin Wai": "STW", "Che Kung Temple": "CMT", "Shek Mun": "SIM", "Tai Shui Hang": "TWW", "Heng On": "HNG", "Ma On Shan": "MOS", "Wu Kai Sha": "WKS" },
-    "TKL": { "Tseung Kwan O": "TKO", "Po Lam": "POA", "LOHAS Park": "LHP", "Tiu Keng Leng": "TIK", "Yau Tong": "YAT", "Quarry Bay": "QUB", "North Point": "NOP" },
-    "EAL": { "Lo Wu": "LMC", "Lok Ma Chau": "LOW", "Sheung Shui": "SHS", "Fanling": "FLN", "Tai Wo": "TAH", "Tai Po Market": "TAP", "University": "UNI", "Racecourse": "RAC", "Fo Tan": "FOT", "Sha Tin": "SHT", "Tai Wai": "TAW", "Kowloon Tong": "KOT", "Mong Kok East": "MKK", "Hung Hom": "HUH", "Exhibition Centre": "EXC", "Admiralty": "ADM" },
-    "SIL": { "Admiralty": "ADM", "Ocean Park": "OCP", "Wong Chuk Hang": "WCH", "Lei Tung": "LET", "South Horizons": "SOH" },
-    "TWL": { "Tsuen Wan": "TSW", "Tai Wo Hau": "TWH", "Kwai Hing": "KWH", "Kwai Fong": "KWF", "Mei Foo": "MEF", "Lai Chi Kok": "LCK", "Cheung Sha Wan": "CSW", "Sham Shui Po": "SSP", "Prince Edward": "PRE", "Mong Kok": "MOK", "Yau Ma Tei": "YMT", "Jordan": "JOR", "Tsim Sha Tsui": "TST", "Admiralty": "ADM", "Central": "CEN" },
-    "ISL": { "Chai Wan": "CHW", "Heng Fa Chuen": "HFC", "Shau Kei Wan": "SKW", "Sai Wan Ho": "SWH", "Tai Koo": "TAK", "Quarry Bay": "QUB", "North Point": "NOP", "Fortress Hill": "FOH", "Tin Hau": "TIH", "Causeway Bay": "CAB", "Wan Chai": "WAC", "Admiralty": "ADM", "Central": "CEN", "Sheung Wan": "SHW", "HKU": "HKU", "Sai Ying Pun": "SYP", "Kennedy Town": "KET" },
-    "KTL": { "Tiu Keng Leng": "TIK", "Yau Tong": "YAT", "Lam Tin": "LAT", "Kwun Tong": "KWT", "Ngau Tau Kok": "NTK", "Kowloon Bay": "KOB", "Choi Hung": "CHH", "Diamond Hill": "DIH", "Wong Tai Sin": "WTS", "Lok Fu": "LOF", "Kowloon Tong": "KOT", "Shek Kip Mei": "SKM", "Prince Edward": "PRE", "Mong Kok": "MOK", "Yau Ma Tei": "YMT", "Ho Man Tin": "HOM", "Whampoa": "WHA" },
-    "DRL": { "Sunny Bay": "SUN", "Disneyland Resort": "DIS" }
-  };
-
-  function buildStationCodeToNameMap(lang) {
-    const stationCodeToNameMap = {};
-    const stationMap = lang === 'en' ? mtrStationCodeMapEn : mtrStationCodeMap;
-    for (const lineCode in stationMap) {
-      const stationsInLine = stationMap[lineCode];
-      for (const stationName in stationsInLine) {
-        const stationCode = stationsInLine[stationName];
-        stationCodeToNameMap[stationCode] = stationName;
-      }
-    }
-    return stationCodeToNameMap;
+    renderFavorites();
+    window.addEventListener('app:langchange', renderFavorites);
   }
 
-  function populateLineOptionsMTR() {
-    if (lineSelectMTR) {
-      const lang = localStorage.getItem('lang') || 'zh-HK';
-      const lineMap = lang === 'en' ? mtrLineCodeMapEn : mtrLineCodeMap;
-      lineSelectMTR.innerHTML = lang === 'en' ? '<option value="">-- Select Line --</option>' : '<option value="">請選擇路綫</option>';
-      for (const lineName in lineMap) {
-        const option = document.createElement('option');
-        option.value = lineName;
-        option.textContent = lineName;
-        lineSelectMTR.appendChild(option);
-      }
+  // ==================== MTR Page ====================
+  function initMtrPage() {
+    const lineGrid = document.getElementById('mtr-line-grid');
+    const stationSelect = document.getElementById('station-select');
+    const fetchBtn = document.getElementById('fetch-schedule');
+    const favBtn = document.getElementById('mtr-fav-btn');
+    const loadingEl = document.getElementById('loading');
+    const errorEl = document.getElementById('error');
+    const resultBoard = document.getElementById('mtr-result-board');
+
+    if (!lineGrid || !stationSelect || !window.HKTransitAPI) return;
+
+    const api = window.HKTransitAPI;
+    let selectedLineCode = '';
+    let selectedStationCode = '';
+    let refreshTimer = null;
+
+    function renderLineButtons() {
+      const lang = getLang();
+      lineGrid.innerHTML = api.MTR_LINES.map((line) => {
+        const isActive = line.code === selectedLineCode;
+        return `
+          <button type="button"
+            class="mtr-line-btn ${isActive ? 'active' : ''}"
+            style="--line-color:${line.color}"
+            data-line-code="${line.code}"
+            aria-pressed="${isActive}">
+            <span class="mtr-line-dot" aria-hidden="true"></span>
+            <span>${escapeHtml(lang === 'en' ? line.en : line.zh)}</span>
+          </button>
+        `;
+      }).join('');
+
+      lineGrid.querySelectorAll('[data-line-code]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectLine(btn.getAttribute('data-line-code'));
+        });
+      });
     }
-  }
 
-  if (lineSelectMTR) {
-    lineSelectMTR.onchange = () => {
-      const selectedLineName = lineSelectMTR.value;
-      const lang = localStorage.getItem('lang') || 'zh-HK';
-      const lineMap = lang === 'en' ? mtrLineCodeMapEn : mtrLineCodeMap;
-      const stationMap = lang === 'en' ? mtrStationCodeMapEn : mtrStationCodeMap;
-      const lineCode = lineMap[selectedLineName];
-      const stations = lineCode && stationMap[lineCode] ? Object.keys(stationMap[lineCode]) : [];
-      if (stationSelectMTR) {
-        stationSelectMTR.innerHTML = stations.length
-          ? (lang === 'en' ? '<option value="">-- Select Station --</option>' : '<option value="">請選擇車站</option>') + stations.map(s => `<option>${s}</option>`).join('')
-          : (lang === 'en' ? '<option value="">-- Select Line First --</option>' : '<option value="">請先選擇路綫</option>');
-        stationSelectMTR.disabled = !stations.length;
-      }
-      if (fetchScheduleButtonMTR) fetchScheduleButtonMTR.disabled = true;
-      if (scheduleListElMTR) scheduleListElMTR.innerHTML = '';
-      if (errorElMTR) errorElMTR.style.display = 'none';
-    };
-  }
+    function selectLine(lineCode, presetStationCode) {
+      selectedLineCode = lineCode;
+      renderLineButtons();
+      const line = api.getMtrLine(lineCode);
+      const lang = getLang();
 
-  if (stationSelectMTR) {
-    stationSelectMTR.onchange = () => {
-      if (fetchScheduleButtonMTR) fetchScheduleButtonMTR.disabled = !stationSelectMTR.value;
-      if (scheduleListElMTR) scheduleListElMTR.innerHTML = '';
-      if (errorElMTR) errorElMTR.style.display = 'none';
-    };
-  }
-
-  function formatTrainInfo(train) {
-    const lang = localStorage.getItem('lang') || 'zh-HK';
-    if (!train) return lang === 'en' ? '3 minutes' : '3分鐘';
-    
-    // Get destination name from code using the correct language map
-    const stationCodeToNameMap = buildStationCodeToNameMap(lang);
-    const destinationName = stationCodeToNameMap[train.dest] || train.dest;
-  
-    let timeString = lang === 'en' ? 'Unknown' : '未知時間';
-    if (train.time) {
-      try {
-        // The API returns "YYYY-MM-DD HH:MM:SS"
-        // We need to parse this and format it.
-        // For simplicity, let's just extract HH:MM
-        const timeParts = train.time.split(' ')[1]; // Get "HH:MM:SS"
-        if (timeParts) {
-          timeString = timeParts.substring(0, 5); // Get "HH:MM"
-        }
-      } catch (e) {
-        timeString = lang === 'en' ? 'Time format error' : '時間格式錯誤';
-      }
-    }
-    
-    // The 'type' field is missing in the API response, so we can omit it or handle it.
-    // For now, let's just display destination and time.
-    if (lang === 'en') {
-      return `To ${destinationName} - ${timeString}`;
-    } else {
-      return `往 ${destinationName} - ${timeString}`;
-    }
-  }
-
-  if (fetchScheduleButtonMTR) {
-    fetchScheduleButtonMTR.onclick = async () => {
-      const selectedLineName = lineSelectMTR.value;
-      const stationName = stationSelectMTR.value;
-
-      // --- Validation ---
-      if (!selectedLineName || !stationName) {
-        // If either is empty, ensure the button is disabled and return
-        if (fetchScheduleButtonMTR) fetchScheduleButtonMTR.disabled = true;
-        if (errorElMTR) errorElMTR.style.display = 'none';
-        if (scheduleListElMTR) scheduleListElMTR.innerHTML = '';
+      if (!line) {
+        stationSelect.innerHTML = `<option value="">${escapeHtml(t('請先選擇路綫', 'Select a line first'))}</option>`;
+        stationSelect.disabled = true;
+        selectedStationCode = '';
+        updateActionButtons();
         return;
       }
 
-      const lang = localStorage.getItem('lang') || 'zh-HK';
-      const lineMap = lang === 'en' ? mtrLineCodeMapEn : mtrLineCodeMap;
-      const stationMap = lang === 'en' ? mtrStationCodeMapEn : mtrStationCodeMap;
-      
-      const lineCode = lineMap[selectedLineName];
-      // Check if lineCode is valid before proceeding
-      if (!lineCode) {
-        if (errorElMTR) {
-          errorElMTR.style.display = 'block';
-          errorElMTR.textContent = lang === 'en' ? "Invalid line selection" : "無效的路綫選擇";
-        }
-        if (fetchScheduleButtonMTR) fetchScheduleButtonMTR.disabled = true;
-        return;
+      stationSelect.innerHTML =
+        `<option value="">${escapeHtml(t('請選擇車站', '-- Select Station --'))}</option>` +
+        line.stations
+          .map((s) => `<option value="${s.code}">${escapeHtml(lang === 'en' ? s.en : s.zh)}</option>`)
+          .join('');
+      stationSelect.disabled = false;
+
+      if (presetStationCode && line.stations.some((s) => s.code === presetStationCode)) {
+        stationSelect.value = presetStationCode;
+        selectedStationCode = presetStationCode;
+      } else {
+        selectedStationCode = '';
       }
 
-      const stationCode = stationMap[lineCode] ? stationMap[lineCode][stationName] : null;
-      // Check if stationCode is valid
-      if (!stationCode) {
-        if (errorElMTR) {
-          errorElMTR.style.display = 'block';
-          errorElMTR.textContent = lang === 'en' ? "Invalid station selection" : "無效的車站選擇";
-        }
-        if (fetchScheduleButtonMTR) fetchScheduleButtonMTR.disabled = true;
-        return;
-      }
-      // --- End Validation ---
+      clearResults();
+      updateActionButtons();
+    }
 
-      if (loadingElMTR) loadingElMTR.style.display = 'block';
-      if (errorElMTR) errorElMTR.style.display = 'none';
-      if (scheduleListElMTR) scheduleListElMTR.innerHTML = '';
+    function clearResults() {
+      clearInterval(refreshTimer);
+      refreshTimer = null;
+      if (errorEl) errorEl.classList.add('hidden');
+      if (resultBoard) {
+        resultBoard.classList.add('hidden');
+        resultBoard.innerHTML = '';
+      }
+    }
+
+    function updateActionButtons() {
+      const ready = Boolean(selectedLineCode && selectedStationCode);
+      if (fetchBtn) fetchBtn.disabled = !ready;
+      if (favBtn) {
+        favBtn.disabled = !ready;
+        const favId = `mtr:${selectedLineCode}:${selectedStationCode}`;
+        const saved = ready && api.TransitFavorites.has(favId);
+        favBtn.textContent = saved
+          ? t('★ 已加入常用', '★ Saved')
+          : t('☆ 加入常用', '☆ Save Favorite');
+      }
+    }
+
+    async function loadSchedule(silent = false) {
+      if (!selectedLineCode || !selectedStationCode) return;
+      const lang = getLang();
+      const line = api.getMtrLine(selectedLineCode);
+      if (!silent && loadingEl) loadingEl.classList.remove('hidden');
+      if (errorEl) errorEl.classList.add('hidden');
 
       try {
-        const apiUrl = `https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=${lineCode}&sta=${stationCode}&lang=EN`;
-        const response = await fetch(apiUrl);
-        if (!response.ok) {
-          throw new Error(`服務暫時不可用，請稍後再試 (Status: ${response.status})`);
-        }
-        const data = await response.json();
+        const res = await api.fetchMtrSchedule(selectedLineCode, selectedStationCode, lang);
+        if (loadingEl) loadingEl.classList.add('hidden');
 
-        console.log("MTR API Response Data:", data); // Log the entire response
-        console.log("MTR UP data:", data.UP); // Log UP data
-        console.log("MTR DOWN data:", data.DOWN); // Log DOWN data
-
-        if (loadingElMTR) loadingElMTR.style.display = 'none';
-
-        const lang = localStorage.getItem('lang') || 'zh-HK';
-        if (data.status !== 1) {
-          if (errorElMTR) {
-            errorElMTR.style.display = 'block';
-            errorElMTR.textContent = lang === 'en'
-              ? (data.message || "Unable to get train data")
-              : (data.message || "無法取得列車資料");
+        if (!res.ok) {
+          if (errorEl) {
+            errorEl.textContent = res.message;
+            errorEl.classList.remove('hidden');
           }
+          if (resultBoard) resultBoard.classList.add('hidden');
           return;
         }
 
-        const lineCodeForDataKey = lineCode; // Use the already validated lineCode
-        const stationCodeForDataKey = stationCode; // Use the already validated stationCode
-        const dataKey = `${lineCodeForDataKey}-${stationCodeForDataKey}`;
-        const stationData = data.data ? data.data[dataKey] : null;
+        const stationName = api.getMtrStationName(selectedStationCode, lang);
+        const lineName = line ? (lang === 'en' ? line.en : line.zh) : selectedLineCode;
 
-        const trainsDisplay = [];
-
-        if (stationData) {
-          if (stationData.UP && stationData.UP.length > 0) {
-            trainsDisplay.push(lang === 'en' ? "<b>To Urban Direction Trains:</b><ul>" : "<b>往市區方向列車：</b><ul>");
-            stationData.UP.slice(0, 4).forEach(train => {
-              trainsDisplay.push(`<li>${formatTrainInfo(train)}</li>`);
-            });
-            trainsDisplay.push("</ul>");
-          }
-
-          if (stationData.DOWN && stationData.DOWN.length > 0) {
-            trainsDisplay.push(lang === 'en' ? "<b>To New Territories Direction Trains:</b><ul>" : "<b>往新界方向列車：</b><ul>");
-            stationData.DOWN.slice(0, 4).forEach(train => {
-              trainsDisplay.push(`<li>${formatTrainInfo(train)}</li>`);
-            });
-            trainsDisplay.push("</ul>");
-          }
+        let groupsHtml = '';
+        if (res.isDelay) {
+          groupsHtml += `<div class="status-banner warning mb-sm">${escapeHtml(
+            t('⚠️ 列車服務有延誤，請留意車站最新指示。', '⚠️ Train service is delayed. Please follow station announcements.')
+          )}</div>`;
         }
 
-        if (trainsDisplay.length === 0) {
-          scheduleListElMTR.innerHTML = lang === 'en'
-            ? '<p style="color:#ff8d21;font-weight:bold;">No real-time train data.</p>'
-            : '<p style="color:#ff8d21;font-weight:bold;">沒有即時列車資料。</p>';
+        if (res.groups.length === 0) {
+          groupsHtml += `<div class="status-banner warning">${escapeHtml(
+            t('此車站暫時沒有即時列車資料（可能已過尾班車時間）。', 'No real-time trains right now (service may have ended).')
+          )}</div>`;
         } else {
-          scheduleListElMTR.innerHTML = trainsDisplay.join('');
+          groupsHtml += res.groups
+            .map((group) => {
+              const rows = group.trains
+                .map((tr) => `
+                  <div class="eta-row ${tr.arriving ? 'arriving' : ''}">
+                    <div>
+                      <div class="eta-dest">${escapeHtml(tr.destName)}</div>
+                      <div class="eta-sub-meta">
+                        <span class="plat-badge">${escapeHtml(
+                          lang === 'en' ? `Platform ${tr.platform}` : `${tr.platform} 號月台`
+                        )}</span>
+                      </div>
+                    </div>
+                    <div class="eta-time-col">
+                      <div class="eta-mins">${escapeHtml(tr.etaLabel)}</div>
+                      ${tr.clockTime ? `<div class="eta-clock">${escapeHtml(tr.clockTime)}</div>` : ''}
+                    </div>
+                  </div>
+                `)
+                .join('');
+              return `
+                <h3 class="eta-group-title">${escapeHtml(group.heading)}</h3>
+                <div class="eta-list-cards">${rows}</div>
+              `;
+            })
+            .join('');
         }
+
+        resultBoard.innerHTML = `
+          <div class="eta-board-header">
+            <div>
+              <h2 class="eta-board-title">${escapeHtml(stationName)} · ${escapeHtml(lineName)}</h2>
+              <div class="eta-board-meta">${escapeHtml(
+                t(`更新時間：${res.currTime || '--'}（每 30 秒自動更新）`, `Updated: ${res.currTime || '--'} (auto-refreshes every 30s)`)
+              )}</div>
+            </div>
+            <button type="button" id="mtr-refresh-now" class="btn btn-secondary btn-sm">
+              ${escapeHtml(t('更新', 'Refresh'))}
+            </button>
+          </div>
+          ${groupsHtml}
+        `;
+        resultBoard.classList.remove('hidden');
+
+        document.getElementById('mtr-refresh-now')?.addEventListener('click', () => loadSchedule(false));
+
+        clearInterval(refreshTimer);
+        refreshTimer = setInterval(() => loadSchedule(true), 30000);
       } catch (err) {
-        if (loadingElMTR) loadingElMTR.style.display = 'none';
-        if (errorElMTR) {
-          errorElMTR.style.display = 'block';
-          errorElMTR.textContent = lang === 'en'
-            ? "Error loading data: " + err.message
-            : "載入資料時出錯: " + err.message;
+        if (loadingEl) loadingEl.classList.add('hidden');
+        if (errorEl) {
+          errorEl.textContent = api.formatApiError(err, lang);
+          errorEl.classList.remove('hidden');
         }
       }
-    };
-  }
+    }
 
-  // Home button handler on MTR page
-  const btnHomeMTR = document.getElementById('btn-home');
-  if (btnHomeMTR) {
-    btnHomeMTR.addEventListener('click', () => {
-      window.location.href = '/';
+    stationSelect.addEventListener('change', () => {
+      selectedStationCode = stationSelect.value;
+      updateActionButtons();
+      if (selectedStationCode) {
+        loadSchedule(false);
+      } else {
+        clearResults();
+      }
     });
+
+    fetchBtn?.addEventListener('click', () => loadSchedule(false));
+
+    favBtn?.addEventListener('click', () => {
+      if (!selectedLineCode || !selectedStationCode) return;
+      const favId = `mtr:${selectedLineCode}:${selectedStationCode}`;
+      if (api.TransitFavorites.has(favId)) {
+        api.TransitFavorites.remove(favId);
+        if (window.AppPrefs) window.AppPrefs.showToast(t('已移除常用收藏', 'Removed from favorites'));
+      } else {
+        const line = api.getMtrLine(selectedLineCode);
+        api.TransitFavorites.save({
+          id: favId,
+          type: 'mtr',
+          badge: selectedLineCode,
+          color: line ? line.color : '#d95f0e',
+          titleZh: `${api.getMtrStationName(selectedStationCode, 'zh-HK')}站`,
+          titleEn: `${api.getMtrStationName(selectedStationCode, 'en')} Station`,
+          subZh: line ? line.zh : selectedLineCode,
+          subEn: line ? line.en : selectedLineCode,
+          url: `mtr.html?line=${encodeURIComponent(selectedLineCode)}&sta=${encodeURIComponent(selectedStationCode)}`
+        });
+        if (window.AppPrefs) window.AppPrefs.showToast(t('已加入主頁常用收藏！', 'Saved to Home favorites!'));
+      }
+      updateActionButtons();
+    });
+
+    window.addEventListener('app:langchange', () => {
+      const prevSta = selectedStationCode;
+      renderLineButtons();
+      if (selectedLineCode) {
+        selectLine(selectedLineCode, prevSta);
+        if (prevSta) loadSchedule(true);
+      }
+    });
+
+    renderLineButtons();
+    stationSelect.innerHTML = `<option value="">${escapeHtml(t('請先選擇路綫', 'Select a line first'))}</option>`;
+
+    // Check URL params for 1-tap favorite jump
+    const params = new URLSearchParams(window.location.search);
+    const paramLine = params.get('line');
+    const paramSta = params.get('sta');
+    if (paramLine && api.getMtrLine(paramLine)) {
+      selectLine(paramLine, paramSta || '');
+      if (paramSta) loadSchedule(false);
+    }
   }
 
-  // Initialize line dropdown on page load
-  populateLineOptionsMTR();
-});
+  // ==================== BUS PAGE (KMB + CITYBUS) ====================
+  function initBusPage() {
+    const opKmbBtn = document.getElementById('op-kmb');
+    const opCtbBtn = document.getElementById('op-ctb');
+    const routeInput = document.getElementById('bus-route-input');
+    const searchRouteBtn = document.getElementById('bus-route-search-btn');
+    const popularChipsEl = document.getElementById('bus-popular-chips');
+    const routeResultsEl = document.getElementById('bus-route-results');
+    const stopsCardEl = document.getElementById('bus-stops-card');
+    const stopFilterInput = document.getElementById('bus-stop-filter');
+    const stopListEl = document.getElementById('bus-stop-list');
+    const selectedRouteTitleEl = document.getElementById('bus-selected-route-title');
+    const loadingEl = document.getElementById('loading');
+    const errorEl = document.getElementById('error-message');
+    const etaBoardEl = document.getElementById('bus-eta-board');
 
-// --- Language Static Switcher ---
-(function() {
-  const lang = localStorage.getItem('lang') || 'zh-HK';
-  document.body.classList.remove('lang-zh-HK', 'lang-en');
-  document.body.classList.add(lang === 'en' ? 'lang-en' : 'lang-zh-HK');
-})();
+    if (!routeInput || !window.HKTransitAPI) return;
 
-// --- Service Worker Registration ---
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    // Use current origin so SW is found on Cloudflare Pages / any host
-    const swUrl = new URL('service-worker.js', window.location.origin).href;
-    navigator.serviceWorker.register(swUrl, { scope: '/' })
-      .then((registration) => {
-        console.log('Service Worker registered:', registration.scope);
-      })
-      .catch((error) => {
-        console.warn('Service Worker registration failed:', error);
+    const api = window.HKTransitAPI;
+    const POPULAR_ROUTES = {
+      KMB: ['1A', '2', '6', '42C', '68X', '74X', '960', 'A21'],
+      CTB: ['1', '5B', '10', '72', '102', '796X', '969', 'A11']
+    };
+
+    let operator = 'KMB';
+    let kmbRoutes = [];
+    let selectedRouteObj = null;
+    let currentStops = [];
+    let selectedStopObj = null;
+    let refreshTimer = null;
+
+    function showError(msg) {
+      if (errorEl) {
+        errorEl.textContent = msg;
+        errorEl.classList.remove('hidden');
+      }
+    }
+
+    function hideError() {
+      if (errorEl) errorEl.classList.add('hidden');
+    }
+
+    function setLoading(show) {
+      if (loadingEl) loadingEl.classList.toggle('hidden', !show);
+    }
+
+    function renderPopularChips() {
+      if (!popularChipsEl) return;
+      popularChipsEl.innerHTML = POPULAR_ROUTES[operator]
+        .map((rt) => `<button type="button" class="chip-btn" data-pop-route="${rt}">${rt}</button>`)
+        .join('');
+      popularChipsEl.querySelectorAll('[data-pop-route]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          routeInput.value = btn.getAttribute('data-pop-route');
+          searchRoutes();
+        });
       });
+    }
+
+    function setOperator(op) {
+      operator = op;
+      opKmbBtn?.classList.toggle('active', op === 'KMB');
+      opCtbBtn?.classList.toggle('active', op === 'CTB');
+      opKmbBtn?.setAttribute('aria-pressed', op === 'KMB' ? 'true' : 'false');
+      opCtbBtn?.setAttribute('aria-pressed', op === 'CTB' ? 'true' : 'false');
+      routeResultsEl.innerHTML = '';
+      stopsCardEl.classList.add('hidden');
+      etaBoardEl.classList.add('hidden');
+      clearInterval(refreshTimer);
+      hideError();
+      renderPopularChips();
+      if (routeInput.value.trim()) searchRoutes();
+    }
+
+    async function searchRoutes() {
+      const q = routeInput.value.trim().toUpperCase();
+      hideError();
+      stopsCardEl.classList.add('hidden');
+      etaBoardEl.classList.add('hidden');
+      clearInterval(refreshTimer);
+
+      if (!q) {
+        routeResultsEl.innerHTML = '';
+        return;
+      }
+
+      setLoading(true);
+      try {
+        let matches = [];
+        if (operator === 'KMB') {
+          if (kmbRoutes.length === 0) {
+            kmbRoutes = await api.getKmbRoutes();
+          }
+          const exact = kmbRoutes.filter((r) => r.route.toUpperCase() === q);
+          const prefix = kmbRoutes.filter(
+            (r) => r.route.toUpperCase().startsWith(q) && r.route.toUpperCase() !== q
+          );
+          matches = [...exact, ...prefix].slice(0, 24).map((r) => ({ ...r, co: 'KMB' }));
+        } else {
+          matches = await api.getCitybusRoute(q);
+        }
+
+        setLoading(false);
+        renderRouteMatches(matches, q);
+      } catch (err) {
+        setLoading(false);
+        showError(api.formatApiError(err, getLang()));
+      }
+    }
+
+    function renderRouteMatches(matches, query) {
+      const lang = getLang();
+      if (!matches.length) {
+        routeResultsEl.innerHTML = `<div class="status-banner warning">${escapeHtml(
+          t(`找不到「${query}」巴士路線，請檢查路線編號或切換九巴／城巴。`, `Route "${query}" not found. Check the number or switch KMB / Citybus.`)
+        )}</div>`;
+        return;
+      }
+
+      routeResultsEl.innerHTML = matches
+        .map((r, idx) => {
+          const dest = lang === 'en' ? (r.dest_en || r.dest_tc) : (r.dest_tc || r.dest_en);
+          const orig = lang === 'en' ? (r.orig_en || r.orig_tc) : (r.orig_tc || r.orig_en);
+          const svc = r.service_type && String(r.service_type) !== '1'
+            ? (lang === 'en' ? ` (Special #${r.service_type})` : `（特別班次 ${r.service_type}）`)
+            : '';
+          return `
+            <button type="button" class="route-item-btn" data-route-idx="${idx}">
+              <span class="route-badge ${r.co === 'CTB' ? 'ctb' : 'kmb'}">${escapeHtml(r.route)}</span>
+              <div>
+                <div class="item-main-text">${escapeHtml(t('往 ', 'To ') + dest + svc)}</div>
+                <div class="item-sub-text">${escapeHtml(t('起點：', 'From: ') + orig)}</div>
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+
+      routeResultsEl.querySelectorAll('[data-route-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const chosen = matches[Number(btn.getAttribute('data-route-idx'))];
+          if (chosen) selectRoute(chosen);
+        });
+      });
+    }
+
+    async function selectRoute(routeObj, presetStopId) {
+      selectedRouteObj = routeObj;
+      selectedStopObj = null;
+      hideError();
+      etaBoardEl.classList.add('hidden');
+      clearInterval(refreshTimer);
+      setLoading(true);
+
+      const lang = getLang();
+      const dest = lang === 'en' ? (routeObj.dest_en || routeObj.dest_tc) : (routeObj.dest_tc || routeObj.dest_en);
+      selectedRouteTitleEl.textContent = `${routeObj.route} · ${t('往 ', 'To ')}${dest}`;
+      if (stopFilterInput) stopFilterInput.value = '';
+
+      try {
+        currentStops =
+          routeObj.co === 'CTB'
+            ? await api.getCitybusRouteStops(routeObj.route, routeObj.bound)
+            : await api.getKmbRouteStops(routeObj.route, routeObj.bound, routeObj.service_type || '1');
+
+        setLoading(false);
+        if (!currentStops.length) {
+          showError(t('此方向暫無車站資料。', 'No stops found for this direction.'));
+          stopsCardEl.classList.add('hidden');
+          return;
+        }
+        stopsCardEl.classList.remove('hidden');
+        renderStops('');
+        stopsCardEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        if (presetStopId) {
+          const found = currentStops.find((s) => s.stopId === presetStopId);
+          if (found) selectStop(found);
+        }
+      } catch (err) {
+        setLoading(false);
+        showError(api.formatApiError(err, lang));
+      }
+    }
+
+    function renderStops(filterText) {
+      const lang = getLang();
+      const q = (filterText || '').trim().toLowerCase();
+      const list = q
+        ? currentStops.filter(
+            (s) =>
+              s.name_tc.toLowerCase().includes(q) ||
+              s.name_en.toLowerCase().includes(q) ||
+              String(s.seq) === q
+          )
+        : currentStops;
+
+      if (!list.length) {
+        stopListEl.innerHTML = `<div class="status-banner warning">${escapeHtml(
+          t('找不到符合的巴士站。', 'No matching bus stops.')
+        )}</div>`;
+        return;
+      }
+
+      stopListEl.innerHTML = list
+        .map((s) => {
+          const isActive = selectedStopObj && selectedStopObj.stopId === s.stopId;
+          const primaryName = lang === 'en' ? s.name_en : s.name_tc;
+          const secondaryName = lang === 'en' ? s.name_tc : s.name_en;
+          return `
+            <button type="button" class="stop-item-btn ${isActive ? 'active' : ''}" data-stop-id="${escapeHtml(s.stopId)}">
+              <span class="stop-seq-badge">${s.seq}</span>
+              <div>
+                <div class="item-main-text">${escapeHtml(primaryName)}</div>
+                ${secondaryName !== primaryName ? `<div class="item-sub-text">${escapeHtml(secondaryName)}</div>` : ''}
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+
+      stopListEl.querySelectorAll('[data-stop-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const found = currentStops.find((s) => s.stopId === btn.getAttribute('data-stop-id'));
+          if (found) selectStop(found);
+        });
+      });
+    }
+
+    async function selectStop(stopObj, silent = false) {
+      selectedStopObj = stopObj;
+      renderStops(stopFilterInput ? stopFilterInput.value : '');
+      hideError();
+      if (!silent) setLoading(true);
+
+      const lang = getLang();
+      try {
+        const etas =
+          selectedRouteObj.co === 'CTB'
+            ? await api.getCitybusEta(stopObj.stopId, selectedRouteObj.route, selectedRouteObj.bound, lang)
+            : await api.getKmbEta(
+                stopObj.stopId,
+                selectedRouteObj.route,
+                selectedRouteObj.service_type || '1',
+                selectedRouteObj.bound,
+                lang
+              );
+
+        if (!silent) setLoading(false);
+
+        const stopName = lang === 'en' ? stopObj.name_en : stopObj.name_tc;
+        const dest = lang === 'en'
+          ? (selectedRouteObj.dest_en || selectedRouteObj.dest_tc)
+          : (selectedRouteObj.dest_tc || selectedRouteObj.dest_en);
+        const favId = `bus:${selectedRouteObj.co}:${selectedRouteObj.route}:${selectedRouteObj.bound}:${selectedRouteObj.service_type || '1'}:${stopObj.stopId}`;
+        const isSaved = api.TransitFavorites.has(favId);
+
+        const rowsHtml = etas.length
+          ? `<div class="eta-list-cards">${etas
+              .map(
+                (item, i) => `
+              <div class="eta-row ${item.arriving ? 'arriving' : ''}">
+                <div>
+                  <div class="eta-dest">${escapeHtml(t(`第 ${i + 1} 班 · 往 ${item.dest || dest}`, `Bus ${i + 1} · To ${item.dest || dest}`))}</div>
+                  ${item.remark ? `<div class="eta-sub-meta">${escapeHtml(item.remark)}</div>` : ''}
+                </div>
+                <div class="eta-time-col">
+                  <div class="eta-mins">${escapeHtml(item.etaLabel)}</div>
+                  ${item.clockTime ? `<div class="eta-clock">${escapeHtml(item.clockTime)}</div>` : ''}
+                </div>
+              </div>
+            `
+              )
+              .join('')}</div>`
+          : `<div class="status-banner warning">${escapeHtml(
+              t('此巴士站暫時沒有即將到站班次。', 'No upcoming buses at this stop right now.')
+            )}</div>`;
+
+        etaBoardEl.innerHTML = `
+          <div class="eta-board-header">
+            <div>
+              <h2 class="eta-board-title">${escapeHtml(selectedRouteObj.route)} · ${escapeHtml(stopName)}</h2>
+              <div class="eta-board-meta">${escapeHtml(t(`往 ${dest}（每 30 秒自動更新）`, `To ${dest} (auto-refreshes every 30s)`))}</div>
+            </div>
+          </div>
+          <div class="btn-row mb-md">
+            <button type="button" id="bus-refresh-now" class="btn btn-secondary btn-sm">${escapeHtml(t('立即更新', 'Refresh'))}</button>
+            <button type="button" id="bus-fav-btn" class="btn btn-secondary btn-sm">${escapeHtml(isSaved ? t('★ 已加入常用', '★ Saved') : t('☆ 加入常用', '☆ Save Favorite'))}</button>
+          </div>
+          ${rowsHtml}
+        `;
+        etaBoardEl.classList.remove('hidden');
+        if (!silent) etaBoardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        document.getElementById('bus-refresh-now')?.addEventListener('click', () => selectStop(stopObj, false));
+        document.getElementById('bus-fav-btn')?.addEventListener('click', () => {
+          if (api.TransitFavorites.has(favId)) {
+            api.TransitFavorites.remove(favId);
+            if (window.AppPrefs) window.AppPrefs.showToast(t('已移除常用收藏', 'Removed from favorites'));
+          } else {
+            api.TransitFavorites.save({
+              id: favId,
+              type: selectedRouteObj.co === 'CTB' ? 'ctb' : 'kmb',
+              badge: selectedRouteObj.route,
+              titleZh: stopObj.name_tc,
+              titleEn: stopObj.name_en,
+              subZh: `${selectedRouteObj.co === 'CTB' ? '城巴' : '九巴'} 往 ${selectedRouteObj.dest_tc}`,
+              subEn: `${selectedRouteObj.co} To ${selectedRouteObj.dest_en}`,
+              url: `bus.html?co=${encodeURIComponent(selectedRouteObj.co)}&route=${encodeURIComponent(selectedRouteObj.route)}&bound=${encodeURIComponent(selectedRouteObj.bound)}&svc=${encodeURIComponent(selectedRouteObj.service_type || '1')}&stop=${encodeURIComponent(stopObj.stopId)}`
+            });
+            if (window.AppPrefs) window.AppPrefs.showToast(t('已加入主頁常用收藏！', 'Saved to Home favorites!'));
+          }
+          selectStop(stopObj, true);
+        });
+
+        clearInterval(refreshTimer);
+        refreshTimer = setInterval(() => selectStop(stopObj, true), 30000);
+      } catch (err) {
+        if (!silent) setLoading(false);
+        showError(api.formatApiError(err, lang));
+      }
+    }
+
+    opKmbBtn?.addEventListener('click', () => setOperator('KMB'));
+    opCtbBtn?.addEventListener('click', () => setOperator('CTB'));
+    searchRouteBtn?.addEventListener('click', searchRoutes);
+    routeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        searchRoutes();
+      }
+    });
+    stopFilterInput?.addEventListener('input', () => renderStops(stopFilterInput.value));
+
+    window.addEventListener('app:langchange', () => {
+      if (selectedStopObj) selectStop(selectedStopObj, true);
+      else if (currentStops.length) renderStops(stopFilterInput ? stopFilterInput.value : '');
+    });
+
+    renderPopularChips();
+
+    // Support 1-tap favorite deep-link
+    const params = new URLSearchParams(window.location.search);
+    const pCo = params.get('co');
+    const pRoute = params.get('route');
+    const pBound = params.get('bound') || 'O';
+    const pSvc = params.get('svc') || '1';
+    const pStop = params.get('stop');
+    if (pRoute) {
+      if (pCo === 'CTB') setOperator('CTB');
+      routeInput.value = pRoute;
+      (async () => {
+        setLoading(true);
+        try {
+          let match = null;
+          if (operator === 'CTB') {
+            const list = await api.getCitybusRoute(pRoute);
+            match = list.find((x) => x.bound === pBound) || list[0];
+          } else {
+            kmbRoutes = await api.getKmbRoutes();
+            match = kmbRoutes.find(
+              (x) =>
+                x.route.toUpperCase() === pRoute.toUpperCase() &&
+                x.bound === pBound &&
+                String(x.service_type) === String(pSvc)
+            );
+            if (match) match = { ...match, co: 'KMB' };
+          }
+          setLoading(false);
+          if (match) {
+            await selectRoute(match, pStop || '');
+          } else {
+            searchRoutes();
+          }
+        } catch (err) {
+          setLoading(false);
+          showError(api.formatApiError(err, getLang()));
+        }
+      })();
+    }
+  }
+
+  // ==================== GREEN MINIBUS (GMB) PAGE ====================
+  function initMinibusPage() {
+    const regionBtns = document.querySelectorAll('[data-gmb-region]');
+    const routeInput = document.getElementById('gmb-route-input');
+    const routeChipsEl = document.getElementById('gmb-route-chips');
+    const dirCardEl = document.getElementById('gmb-direction-card');
+    const dirListEl = document.getElementById('gmb-direction-list');
+    const stopsCardEl = document.getElementById('gmb-stops-card');
+    const stopListEl = document.getElementById('gmb-stop-list');
+    const loadingEl = document.getElementById('loading');
+    const errorEl = document.getElementById('error');
+    const etaBoardEl = document.getElementById('gmb-eta-board');
+
+    if (!routeChipsEl || !window.HKTransitAPI) return;
+
+    const api = window.HKTransitAPI;
+    let allRoutes = { HKI: [], KLN: [], NT: [] };
+    let selectedRegion = 'HKI';
+    let selectedRouteCode = '';
+    let selectedDirection = null;
+    let currentStops = [];
+    let selectedStop = null;
+    let refreshTimer = null;
+
+    function showError(msg) {
+      if (errorEl) {
+        errorEl.textContent = msg;
+        errorEl.classList.remove('hidden');
+      }
+    }
+    function hideError() {
+      if (errorEl) errorEl.classList.add('hidden');
+    }
+    function setLoading(show) {
+      if (loadingEl) loadingEl.classList.toggle('hidden', !show);
+    }
+
+    function renderRouteChips() {
+      const list = allRoutes[selectedRegion] || [];
+      const q = (routeInput ? routeInput.value.trim().toUpperCase() : '');
+      const filtered = q ? list.filter((code) => code.toUpperCase().includes(q)) : list.slice(0, 36);
+
+      if (!filtered.length) {
+        routeChipsEl.innerHTML = `<div class="status-banner warning" style="width:100%">${escapeHtml(
+          t('此地區找不到該小巴路線，請試試其他地區（港島／九龍／新界）。', 'Route not found in this region. Try switching HKI / KLN / NT.')
+        )}</div>`;
+        return;
+      }
+
+      routeChipsEl.innerHTML = filtered
+        .map((code) => {
+          const isActive = code === selectedRouteCode;
+          return `<button type="button" class="chip-btn ${isActive ? 'active' : ''}" aria-pressed="${isActive}" data-gmb-route="${escapeHtml(code)}">${escapeHtml(code)}</button>`;
+        })
+        .join('');
+
+      routeChipsEl.querySelectorAll('[data-gmb-route]').forEach((btn) => {
+        btn.addEventListener('click', () => loadRouteDirections(selectedRegion, btn.getAttribute('data-gmb-route')));
+      });
+    }
+
+    async function loadRouteDirections(region, routeCode, presetRouteId, presetRouteSeq, presetStopSeq) {
+      selectedRouteCode = routeCode;
+      renderRouteChips();
+      hideError();
+      dirCardEl.classList.add('hidden');
+      stopsCardEl.classList.add('hidden');
+      etaBoardEl.classList.add('hidden');
+      clearInterval(refreshTimer);
+      setLoading(true);
+
+      try {
+        const dirs = await api.getGmbRouteInfo(region, routeCode);
+        setLoading(false);
+        if (!dirs.length) {
+          showError(t('找不到此小巴路線資料。', 'No route information available.'));
+          return;
+        }
+
+        const lang = getLang();
+        dirListEl.innerHTML = dirs
+          .map((d, idx) => {
+            const dest = lang === 'en' ? d.dest_en : d.dest_tc;
+            const orig = lang === 'en' ? d.orig_en : d.orig_tc;
+            const variant = lang === 'en' ? d.variantEn : d.variantTc;
+            return `
+              <button type="button" class="route-item-btn" data-gmb-dir-idx="${idx}">
+                <span class="route-badge gmb">${escapeHtml(d.routeCode)}</span>
+                <div>
+                  <div class="item-main-text">${escapeHtml(t('往 ', 'To ') + dest)}</div>
+                  <div class="item-sub-text">${escapeHtml(orig)}${variant ? ' · ' + escapeHtml(variant) : ''}</div>
+                </div>
+              </button>
+            `;
+          })
+          .join('');
+
+        dirListEl.querySelectorAll('[data-gmb-dir-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const chosen = dirs[Number(btn.getAttribute('data-gmb-dir-idx'))];
+            if (chosen) loadStopsForDirection(chosen);
+          });
+        });
+
+        dirCardEl.classList.remove('hidden');
+
+        if (presetRouteId && presetRouteSeq) {
+          const match = dirs.find(
+            (d) => String(d.routeId) === String(presetRouteId) && String(d.routeSeq) === String(presetRouteSeq)
+          );
+          if (match) await loadStopsForDirection(match, presetStopSeq);
+        } else if (dirs.length === 1) {
+          await loadStopsForDirection(dirs[0]);
+        } else {
+          dirCardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      } catch (err) {
+        setLoading(false);
+        showError(api.formatApiError(err, getLang()));
+      }
+    }
+
+    async function loadStopsForDirection(dirObj, presetStopSeq) {
+      selectedDirection = dirObj;
+      selectedStop = null;
+      hideError();
+      etaBoardEl.classList.add('hidden');
+      clearInterval(refreshTimer);
+      setLoading(true);
+
+      try {
+        currentStops = await api.getGmbRouteStops(dirObj.routeId, dirObj.routeSeq);
+        setLoading(false);
+        if (!currentStops.length) {
+          showError(t('此小巴路線暫無車站資料。', 'No stops found for this minibus route.'));
+          return;
+        }
+        renderStops();
+        stopsCardEl.classList.remove('hidden');
+
+        if (presetStopSeq) {
+          const found = currentStops.find((s) => String(s.stopSeq) === String(presetStopSeq));
+          if (found) await loadStopEta(found, false);
+        } else {
+          stopsCardEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } catch (err) {
+        setLoading(false);
+        showError(api.formatApiError(err, getLang()));
+      }
+    }
+
+    function renderStops() {
+      const lang = getLang();
+      stopListEl.innerHTML = currentStops
+        .map((s) => {
+          const isActive = selectedStop && selectedStop.stopSeq === s.stopSeq;
+          const primary = lang === 'en' ? s.name_en : s.name_tc;
+          const secondary = lang === 'en' ? s.name_tc : s.name_en;
+          return `
+            <button type="button" class="stop-item-btn ${isActive ? 'active' : ''}" data-gmb-stop-seq="${s.stopSeq}">
+              <span class="stop-seq-badge">${s.stopSeq}</span>
+              <div>
+                <div class="item-main-text">${escapeHtml(primary)}</div>
+                ${secondary !== primary ? `<div class="item-sub-text">${escapeHtml(secondary)}</div>` : ''}
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+
+      stopListEl.querySelectorAll('[data-gmb-stop-seq]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const found = currentStops.find((s) => String(s.stopSeq) === btn.getAttribute('data-gmb-stop-seq'));
+          if (found) loadStopEta(found, false);
+        });
+      });
+    }
+
+    async function loadStopEta(stopObj, silent = false) {
+      selectedStop = stopObj;
+      renderStops();
+      hideError();
+      if (!silent) setLoading(true);
+
+      const lang = getLang();
+      try {
+        const res = await api.getGmbEta(selectedDirection.routeId, selectedDirection.routeSeq, stopObj.stopSeq, lang);
+        if (!silent) setLoading(false);
+
+        const stopName = lang === 'en' ? stopObj.name_en : stopObj.name_tc;
+        const dest = lang === 'en' ? selectedDirection.dest_en : selectedDirection.dest_tc;
+        const favId = `gmb:${selectedDirection.region}:${selectedDirection.routeCode}:${selectedDirection.routeId}:${selectedDirection.routeSeq}:${stopObj.stopSeq}`;
+        const isSaved = api.TransitFavorites.has(favId);
+
+        let bodyHtml = '';
+        if (!res.enabled) {
+          bodyHtml = `<div class="status-banner warning">${escapeHtml(res.message)}</div>`;
+        } else if (!res.etas.length) {
+          bodyHtml = `<div class="status-banner warning">${escapeHtml(
+            t('暫時沒有即將抵達的小巴班次。', 'No upcoming minibuses at this stop right now.')
+          )}</div>`;
+        } else {
+          bodyHtml = `<div class="eta-list-cards">${res.etas
+            .map(
+              (item, i) => `
+            <div class="eta-row ${item.arriving ? 'arriving' : ''}">
+              <div>
+                <div class="eta-dest">${escapeHtml(t(`第 ${i + 1} 班 · 往 ${dest}`, `Minibus ${i + 1} · To ${dest}`))}</div>
+                ${item.remark ? `<div class="eta-sub-meta">${escapeHtml(item.remark)}</div>` : ''}
+              </div>
+              <div class="eta-time-col">
+                <div class="eta-mins">${escapeHtml(item.etaLabel)}</div>
+                ${item.clockTime ? `<div class="eta-clock">${escapeHtml(item.clockTime)}</div>` : ''}
+              </div>
+            </div>
+          `
+            )
+            .join('')}</div>`;
+        }
+
+        etaBoardEl.innerHTML = `
+          <div class="eta-board-header">
+            <div>
+              <h2 class="eta-board-title">${escapeHtml(selectedDirection.routeCode)} · ${escapeHtml(stopName)}</h2>
+              <div class="eta-board-meta">${escapeHtml(t(`專線小巴 往 ${dest}（每 30 秒自動更新）`, `Green Minibus To ${dest} (auto-refreshes every 30s)`))}</div>
+            </div>
+          </div>
+          <div class="btn-row mb-md">
+            <button type="button" id="gmb-refresh-now" class="btn btn-secondary btn-sm">${escapeHtml(t('立即更新', 'Refresh'))}</button>
+            <button type="button" id="gmb-fav-btn" class="btn btn-secondary btn-sm">${escapeHtml(isSaved ? t('★ 已加入常用', '★ Saved') : t('☆ 加入常用', '☆ Save Favorite'))}</button>
+          </div>
+          ${bodyHtml}
+        `;
+        etaBoardEl.classList.remove('hidden');
+        if (!silent) etaBoardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        document.getElementById('gmb-refresh-now')?.addEventListener('click', () => loadStopEta(stopObj, false));
+        document.getElementById('gmb-fav-btn')?.addEventListener('click', () => {
+          if (api.TransitFavorites.has(favId)) {
+            api.TransitFavorites.remove(favId);
+            if (window.AppPrefs) window.AppPrefs.showToast(t('已移除常用收藏', 'Removed from favorites'));
+          } else {
+            api.TransitFavorites.save({
+              id: favId,
+              type: 'gmb',
+              badge: selectedDirection.routeCode,
+              titleZh: stopObj.name_tc,
+              titleEn: stopObj.name_en,
+              subZh: `專線小巴 往 ${selectedDirection.dest_tc}`,
+              subEn: `Minibus To ${selectedDirection.dest_en}`,
+              url: `minibus.html?region=${encodeURIComponent(selectedDirection.region)}&route=${encodeURIComponent(selectedDirection.routeCode)}&rid=${encodeURIComponent(selectedDirection.routeId)}&rseq=${encodeURIComponent(selectedDirection.routeSeq)}&sseq=${encodeURIComponent(stopObj.stopSeq)}`
+            });
+            if (window.AppPrefs) window.AppPrefs.showToast(t('已加入主頁常用收藏！', 'Saved to Home favorites!'));
+          }
+          loadStopEta(stopObj, true);
+        });
+
+        clearInterval(refreshTimer);
+        refreshTimer = setInterval(() => loadStopEta(stopObj, true), 30000);
+      } catch (err) {
+        if (!silent) setLoading(false);
+        showError(api.formatApiError(err, lang));
+      }
+    }
+
+    regionBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedRegion = btn.getAttribute('data-gmb-region');
+        regionBtns.forEach((b) => {
+          const active = b.getAttribute('data-gmb-region') === selectedRegion;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        dirCardEl.classList.add('hidden');
+        stopsCardEl.classList.add('hidden');
+        etaBoardEl.classList.add('hidden');
+        clearInterval(refreshTimer);
+        renderRouteChips();
+      });
+    });
+
+    routeInput?.addEventListener('input', renderRouteChips);
+    window.addEventListener('app:langchange', () => {
+      if (selectedStop) loadStopEta(selectedStop, true);
+      else if (currentStops.length) renderStops();
+    });
+
+    // Initial load of GMB routes list
+    (async () => {
+      setLoading(true);
+      try {
+        allRoutes = await api.getGmbRouteList();
+        setLoading(false);
+
+        const params = new URLSearchParams(window.location.search);
+        const pRegion = params.get('region');
+        const pRoute = params.get('route');
+        const pRid = params.get('rid');
+        const pRseq = params.get('rseq');
+        const pSseq = params.get('sseq');
+
+        if (pRegion && allRoutes[pRegion]) {
+          selectedRegion = pRegion;
+          regionBtns.forEach((b) => {
+            const active = b.getAttribute('data-gmb-region') === selectedRegion;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+        }
+        renderRouteChips();
+
+        if (pRegion && pRoute) {
+          if (routeInput) routeInput.value = pRoute;
+          renderRouteChips();
+          await loadRouteDirections(selectedRegion, pRoute, pRid, pRseq, pSseq);
+        }
+      } catch (err) {
+        setLoading(false);
+        showError(api.formatApiError(err, getLang()));
+      }
+    })();
+  }
+
+  // ==================== SPEECH-TO-TEXT & COMMUNICATION CARDS ====================
+  function initSttPage() {
+    const toggleBtn = document.getElementById('speech-toggle');
+    const clearBtn = document.getElementById('speech-clear');
+    const textarea = document.getElementById('speech-textarea');
+    const banner = document.getElementById('listening-banner');
+    const bannerText = document.getElementById('listening-banner-text');
+    const errorEl = document.getElementById('stt-error');
+    const langBtns = document.querySelectorAll('[data-stt-lang]');
+    const zoomInBtn = document.getElementById('stt-zoom-in');
+    const zoomOutBtn = document.getElementById('stt-zoom-out');
+    const phraseBtns = document.querySelectorAll('[data-phrase-zh]');
+    const bigCardOverlay = document.getElementById('big-card-overlay');
+    const bigCardText = document.getElementById('big-card-text');
+    const bigCardClose = document.getElementById('big-card-close');
+
+    if (!toggleBtn || !textarea) return;
+
+    let sttLang = 'yue-Hant-HK';
+    let recognizing = false;
+    let accumulatedFinal = '';
+    let recognition = null;
+    let textZoom = 1.35;
+
+    const hasNativeAndroid = Boolean(window.AndroidSpeech && typeof window.AndroidSpeech.startListening === 'function');
+    const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    function showSttError(msg) {
+      if (errorEl) {
+        errorEl.textContent = msg;
+        errorEl.classList.remove('hidden');
+      }
+    }
+    function hideSttError() {
+      if (errorEl) errorEl.classList.add('hidden');
+    }
+
+    function updateListeningUI(isListening) {
+      recognizing = isListening;
+      banner?.classList.toggle('active', isListening);
+      if (bannerText) {
+        bannerText.textContent = isListening
+          ? t('正在聆聽，請對方講話…', 'Listening... Ask the speaker to talk clearly.')
+          : t('未開始聆聽，按下方按鈕開始。', 'Not listening. Tap the button below to start.');
+      }
+      toggleBtn.textContent = isListening
+        ? t('停止聆聽', 'Stop Listening')
+        : t('開始聽講話', 'Start Listening');
+      toggleBtn.classList.toggle('btn-danger', isListening);
+      toggleBtn.classList.toggle('btn-primary', !isListening);
+    }
+
+    // Native Android SpeechRecognizer bridge callbacks (used inside the Android APK!)
+    window.__onAndroidSpeechStart = function () {
+      hideSttError();
+      updateListeningUI(true);
+    };
+    window.__onAndroidSpeechPartial = function (partial) {
+      textarea.value = (accumulatedFinal ? accumulatedFinal + '\n' : '') + partial;
+      textarea.scrollTop = textarea.scrollHeight;
+    };
+    window.__onAndroidSpeechFinal = function (finalText) {
+      if (finalText) {
+        accumulatedFinal = (accumulatedFinal ? accumulatedFinal + '\n' : '') + finalText;
+        textarea.value = accumulatedFinal;
+        textarea.scrollTop = textarea.scrollHeight;
+      }
+    };
+    window.__onAndroidSpeechEnd = function () {
+      updateListeningUI(false);
+    };
+    window.__onAndroidSpeechError = function (msg) {
+      updateListeningUI(false);
+      showSttError(msg || t('語音識別遇到問題，請再試一次。', 'Speech recognition error. Please try again.'));
+    };
+
+    if (!hasNativeAndroid && !SpeechRecognitionCtor) {
+      toggleBtn.disabled = true;
+      toggleBtn.textContent = t('此瀏覽器不支援語音識別', 'Speech recognition unsupported');
+      showSttError(
+        t(
+          '請使用 Android 應用程式或 Google Chrome 瀏覽器以啟用廣東話語音轉文字功能。',
+          'Please use the Android App or Google Chrome browser for Cantonese Speech-to-Text.'
+        )
+      );
+    } else if (!hasNativeAndroid && SpeechRecognitionCtor) {
+      recognition = new SpeechRecognitionCtor();
+      recognition.lang = sttLang;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        hideSttError();
+        updateListeningUI(true);
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          showSttError(t('請允許使用麥克風權限後再試。', 'Please allow microphone permission and try again.'));
+        } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+          showSttError(t(`語音識別錯誤（${event.error}），請重試。`, `Speech error (${event.error}). Please retry.`));
+        }
+      };
+
+      recognition.onend = () => {
+        updateListeningUI(false);
+      };
+
+      recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            accumulatedFinal += (accumulatedFinal ? ' ' : '') + piece.trim();
+          } else {
+            interim += piece;
+          }
+        }
+        textarea.value = accumulatedFinal + (interim ? (accumulatedFinal ? ' ' : '') + interim : '');
+        textarea.scrollTop = textarea.scrollHeight;
+      };
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      hideSttError();
+      if (hasNativeAndroid) {
+        if (recognizing) {
+          window.AndroidSpeech.stopListening();
+          updateListeningUI(false);
+        } else {
+          window.AndroidSpeech.startListening(sttLang);
+        }
+      } else if (recognition) {
+        if (recognizing) {
+          recognition.stop();
+        } else {
+          recognition.lang = sttLang;
+          try {
+            recognition.start();
+          } catch (e) {
+            showSttError(t('無法啟動語音識別，請重試。', 'Unable to start listening. Please try again.'));
+          }
+        }
+      }
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      accumulatedFinal = '';
+      textarea.value = '';
+      hideSttError();
+    });
+
+    langBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sttLang = btn.getAttribute('data-stt-lang');
+        langBtns.forEach((b) => {
+          const active = b.getAttribute('data-stt-lang') === sttLang;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        if (recognizing) {
+          if (hasNativeAndroid) {
+            window.AndroidSpeech.stopListening();
+            setTimeout(() => window.AndroidSpeech.startListening(sttLang), 250);
+          } else if (recognition) {
+            recognition.stop();
+            recognition.lang = sttLang;
+          }
+        }
+      });
+    });
+
+    zoomInBtn?.addEventListener('click', () => {
+      textZoom = Math.min(2.4, +(textZoom + 0.2).toFixed(2));
+      textarea.style.fontSize = `${textZoom}rem`;
+    });
+
+    zoomOutBtn?.addEventListener('click', () => {
+      textZoom = Math.max(1.0, +(textZoom - 0.2).toFixed(2));
+      textarea.style.fontSize = `${textZoom}rem`;
+    });
+
+    // Quick Communication Cards (Full-screen large text for showing drivers / staff)
+    phraseBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const text = getLang() === 'en'
+          ? btn.getAttribute('data-phrase-en')
+          : btn.getAttribute('data-phrase-zh');
+        if (bigCardText && bigCardOverlay) {
+          bigCardText.textContent = text;
+          bigCardOverlay.classList.add('open');
+        }
+      });
+    });
+
+    bigCardClose?.addEventListener('click', () => {
+      bigCardOverlay?.classList.remove('open');
+    });
+
+    updateListeningUI(false);
+    window.addEventListener('app:langchange', () => updateListeningUI(recognizing));
+  }
+
+  // ==================== Service Worker Registration ====================
+  function registerServiceWorker() {
+    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+      // Skip SW registration inside Android WebViewAssetLoader local origin
+      if (window.location.hostname === 'appassets.androidplatform.net') return;
+      window.addEventListener('load', () => {
+        navigator.serviceWorker
+          .register('./service-worker.js')
+          .catch((err) => console.warn('Service Worker registration failed:', err));
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    wireNavigation();
+    initHomePage();
+    initMtrPage();
+    initBusPage();
+    initMinibusPage();
+    initSttPage();
   });
-}
+
+  registerServiceWorker();
+})();

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="選擇香港公共交通工具：港鐵、九巴、城巴及專線小巴即時到站時間查詢。" />
+  <meta name="theme-color" content="#d95f0e" />
+  <title>選擇交通方式 | Transport Modes - HK Deaf Elderly Transit Aid</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="images/icon-192.png" />
+  <script src="prefs.js"></script>
+</head>
+<body class="lang-zh-HK">
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="top-bar-left">
+        <a href="index.html" class="back-icon-btn">
+          ← <span class="lang-zh">主頁</span><span class="lang-en">Home</span>
+        </a>
+      </div>
+      <div class="top-bar-actions">
+        <button id="quick-font-toggle" class="pill-control" type="button" aria-label="調整字體大小">A+</button>
+        <button id="quick-lang-toggle" class="pill-control" type="button" aria-label="切換語言">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div class="page-header">
+      <h1 class="page-title">
+        <span class="lang-zh">請選擇交通工具</span>
+        <span class="lang-en">Choose Transport Mode</span>
+      </h1>
+      <p class="page-subtitle">
+        <span class="lang-zh">點擊下方按鈕查看即時班次及到站時間</span>
+        <span class="lang-en">Tap a mode below to view real-time arrivals</span>
+      </p>
+    </div>
+
+    <div class="mode-list">
+      <button id="btn-mtr" class="mode-card" type="button">
+        <div class="tile-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="3" width="16" height="15" rx="3"/>
+            <path d="M4 11h16"/>
+            <circle cx="8.5" cy="14.5" r="1"/>
+            <circle cx="15.5" cy="14.5" r="1"/>
+            <path d="M7 18l-2 3"/>
+            <path d="M17 18l2 3"/>
+          </svg>
+        </div>
+        <div class="mode-card-body">
+          <div class="tile-title">
+            <span class="lang-zh">港鐵 MTR</span>
+            <span class="lang-en">MTR Trains</span>
+          </div>
+          <div class="tile-sub">
+            <span class="lang-zh">荃灣綫、港島綫、觀塘綫、屯馬綫、東鐵綫等 10 條路綫</span>
+            <span class="lang-en">All 10 lines with live platforms &amp; arrival times</span>
+          </div>
+        </div>
+        <span class="mode-card-chevron" aria-hidden="true">›</span>
+      </button>
+
+      <button id="btn-bus" class="mode-card" type="button">
+        <div class="tile-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6z"/>
+            <path d="M5 11h14"/>
+            <circle cx="8.5" cy="15" r="1"/>
+            <circle cx="15.5" cy="15" r="1"/>
+            <path d="M7 19v2"/>
+            <path d="M17 19v2"/>
+          </svg>
+        </div>
+        <div class="mode-card-body">
+          <div class="tile-title">
+            <span class="lang-zh">巴士（九巴 · 城巴）</span>
+            <span class="lang-en">Bus (KMB &amp; Citybus)</span>
+          </div>
+          <div class="tile-sub">
+            <span class="lang-zh">輸入路線號碼查詢各站即時到站預報</span>
+            <span class="lang-en">Search any route number for live stop ETAs</span>
+          </div>
+        </div>
+        <span class="mode-card-chevron" aria-hidden="true">›</span>
+      </button>
+
+      <button id="btn-minibus" class="mode-card" type="button">
+        <div class="tile-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12h18v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z"/>
+            <path d="M5 12l2-5h10l2 5"/>
+            <circle cx="7.5" cy="16" r="1"/>
+            <circle cx="16.5" cy="16" r="1"/>
+            <path d="M6 19v2"/>
+            <path d="M18 19v2"/>
+          </svg>
+        </div>
+        <div class="mode-card-body">
+          <div class="tile-title">
+            <span class="lang-zh">專線小巴（綠色小巴）</span>
+            <span class="lang-en">Green Minibus (GMB)</span>
+          </div>
+          <div class="tile-sub">
+            <span class="lang-zh">按港島、九龍、新界選擇路線及車站</span>
+            <span class="lang-en">Browse by HKI, Kowloon, or New Territories</span>
+          </div>
+        </div>
+        <span class="mode-card-chevron" aria-hidden="true">›</span>
+      </button>
+    </div>
+  </main>
+
+  <nav class="bottom-nav" aria-label="主導覽列">
+    <div class="bottom-nav-inner">
+      <button id="nav-home" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5"/>
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+        </svg>
+        <span><span class="lang-zh">主頁</span><span class="lang-en">Home</span></span>
+      </button>
+      <button id="nav-transport" class="nav-btn active" type="button" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6z"/>
+          <path d="M5 11h14"/>
+          <circle cx="8.5" cy="15" r="1"/>
+          <circle cx="15.5" cy="15" r="1"/>
+        </svg>
+        <span><span class="lang-zh">交通</span><span class="lang-en">Transit</span></span>
+      </button>
+      <button id="nav-stt" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="2" width="6" height="12" rx="3"/>
+          <path d="M5 10a7 7 0 0 0 14 0"/>
+          <path d="M12 17v5"/>
+        </svg>
+        <span><span class="lang-zh">語音</span><span class="lang-en">Speech</span></span>
+      </button>
+      <button id="nav-settings" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span><span class="lang-zh">設定</span><span class="lang-en">Settings</span></span>
+      </button>
+    </div>
+  </nav>
+
+  <script src="hk-transit-api.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
