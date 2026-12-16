@@ -1,0 +1,107 @@
+name: Build & Attach Android APK to Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to attach the APK to (e.g. v2.0.0)'
+        required: true
+        default: 'v2.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-upload-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.8
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+
+      - name: Sync web assets into Android app
+        run: |
+          chmod +x android-app/sync-web.sh
+          ./android-app/sync-web.sh
+
+      - name: Prepare Android release signing keystore
+        id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          KEYSTORE_PATH="${RUNNER_TEMP}/release.keystore"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_PATH"
+            echo "keystore_path=$KEYSTORE_PATH" >> "$GITHUB_OUTPUT"
+            echo "keystore_pass=$KEYSTORE_PASS" >> "$GITHUB_OUTPUT"
+            echo "key_alias=${KEY_ALIAS:-teamc-release}" >> "$GITHUB_OUTPUT"
+            echo "key_pass=$KEY_PASS" >> "$GITHUB_OUTPUT"
+          else
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -alias teamc-release \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "teamc2026release" \
+              -keypass "teamc2026release" \
+              -dname "CN=Team C HK Deaf Transit Aid, OU=Accessibility, O=Team C Industries, L=Hong Kong, C=HK"
+            echo "keystore_path=$KEYSTORE_PATH" >> "$GITHUB_OUTPUT"
+            echo "keystore_pass=teamc2026release" >> "$GITHUB_OUTPUT"
+            echo "key_alias=teamc-release" >> "$GITHUB_OUTPUT"
+            echo "key_pass=teamc2026release" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build signed release APK
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ steps.keystore.outputs.keystore_path }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ steps.keystore.outputs.keystore_pass }}
+          RELEASE_KEY_ALIAS: ${{ steps.keystore.outputs.key_alias }}
+          RELEASE_KEY_PASSWORD: ${{ steps.keystore.outputs.key_pass }}
+        run: |
+          gradle -p android-app assembleRelease --no-daemon
+
+      - name: Verify APK signature and rename for release
+        id: apk
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          fi
+          APK_NAME="HK-Deaf-Elderly-Transit-Aid-${TAG}.apk"
+          cp android-app/app/build/outputs/apk/release/app-release.apk "${RUNNER_TEMP}/${APK_NAME}"
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --print-certs "${RUNNER_TEMP}/${APK_NAME}"
+          ls -lh "${RUNNER_TEMP}/${APK_NAME}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "apk_path=${RUNNER_TEMP}/${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.apk.outputs.tag }}"
+          APK_PATH="${{ steps.apk.outputs.apk_path }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_PATH" --clobber
+          else
+            gh release create "$TAG" "$APK_PATH" \
+              --title "${TAG} — HK Deaf Elderly Transit Aid" \
+              --generate-notes
+          fi

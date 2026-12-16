@@ -1266,6 +1266,38 @@
     }
   }
 
+  // ==================== Google AdSense Initialization ====================
+  function initAdSense() {
+    const adWrappers = document.querySelectorAll('.ad-banner-wrap');
+    if (!adWrappers.length) return;
+
+    // Hide web AdSense slots inside the offline Android WebView or non-HTTP origins
+    const isWebHost =
+      (window.location.protocol === 'https:' || window.location.protocol === 'http:') &&
+      window.location.hostname !== 'appassets.androidplatform.net';
+
+    if (!isWebHost) {
+      adWrappers.forEach((el) => el.classList.add('hidden'));
+      return;
+    }
+
+    adWrappers.forEach((wrap) => {
+      const ins = wrap.querySelector('ins.adsbygoogle');
+      const slot = ins ? ins.getAttribute('data-ad-slot') : '';
+      if (!ins || !slot) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      if (!ins.getAttribute('data-adsbygoogle-status')) {
+        try {
+          (window.adsbygoogle = window.adsbygoogle || []).push({});
+        } catch (e) {
+          console.warn('AdSense slot init skipped:', e);
+        }
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     wireNavigation();
     initHomePage();
@@ -1273,6 +1305,7 @@
     initBusPage();
     initMinibusPage();
     initSttPage();
+    initAdSense();
   });
 
   registerServiceWorker();
