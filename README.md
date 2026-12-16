@@ -174,6 +174,9 @@ team-c-deaf-project/
 ├── service-worker.js       # PWA offline caching (network-first for pages/APIs)
 ├── server.js               # Zero-dependency local Node.js development server
 ├── manifest.json           # Web App Manifest
+├── ads.txt                 # Google AdSense publisher verification (pub-3849359736093231)
+├── .github/workflows/
+│   └── release-apk.yml     # Builds & uploads signed Android APK to GitHub Releases on v* tags
 └── android-app/            # Standalone Android APK project (Gradle + AndroidX WebKit + Native SpeechRecognizer)
     ├── sync-web.sh         # Syncs root web assets into android-app/app/src/main/assets/www/
     └── app/src/main/java/hk/teamc/deaftransitaid/MainActivity.java
