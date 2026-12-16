@@ -1193,6 +1193,36 @@ html.dark-mode .action-tile.featured .tile-icon-wrap {
   transform: translateX(-50%) translateY(0);
 }
 
+/* ==================== Google AdSense Banner (Elderly-Safe Separation) ==================== */
+.ad-banner-wrap {
+  margin-top: 1.5rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  text-align: center;
+  overflow: hidden;
+}
+
+.ad-banner-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
+}
+
+.ad-banner-wrap ins.adsbygoogle {
+  display: block;
+  min-height: 50px;
+}
+
+.ad-banner-wrap:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
+  display: none;
+}
+
 /* Helper Utilities */
 .sr-only {
   position: absolute;
