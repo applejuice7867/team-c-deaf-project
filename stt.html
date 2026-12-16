@@ -1,59 +1,165 @@
 <!DOCTYPE html>
-<html lang="">
+<html lang="zh-HK">
 <head>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3849359736093231"
-     crossorigin="anonymous"></script>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>語音轉文字 / Speech to Text</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="廣東話、普通話及英語即時語音轉文字字幕，以及大字溝通提示卡，協助聽障長者與司機及市民溝通。" />
+  <meta name="theme-color" content="#d95f0e" />
+  <title>語音轉文字與溝通卡 | Speech to Text &amp; Communication Cards</title>
   <link rel="stylesheet" href="style.css" />
-  <script>
-    (function() {
-      document.addEventListener('DOMContentLoaded', function() {
-        const lang = localStorage.getItem('lang') || 'zh-HK';
-        document.body.classList.remove('lang-zh-HK', 'lang-en');
-        document.body.classList.add(lang === 'en' ? 'lang-en' : 'lang-zh-HK');
-      });
-    })();
-  </script>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="images/icon-192.png" />
+  <script src="prefs.js"></script>
 </head>
-<body>
-  <main>
-    <h1>
-      <span class="lang-zh">語音轉文字</span>
-      <span class="lang-en">Speech to Text</span>
-    </h1>
-    <div class="bottom-nav">
-      <button id="nav-home" class="nav-btn" aria-label="主頁">
-        <svg width="24px" height="24px" viewBox="0 0 24 24" stroke-width="1.5" fill="none" xmlns="http://www.w3.org/2000/svg" color="currentColor"><path d="M2 8L11.7317 3.13416C11.9006 3.04971 12.0994 3.04970 12.2683 3.13416L22 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M20 11V19C20 20.1046 19.1046 21 18 21H6C4.89543 21 4 20.1046 4 19V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<body class="lang-zh-HK">
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="top-bar-left">
+        <a href="index.html" class="back-icon-btn">
+          ← <span class="lang-zh">主頁</span><span class="lang-en">Home</span>
+        </a>
+      </div>
+      <div class="top-bar-actions">
+        <button id="quick-font-toggle" class="pill-control" type="button" aria-label="調整字體大小">A+</button>
+        <button id="quick-lang-toggle" class="pill-control" type="button" aria-label="切換語言">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div class="page-header">
+      <h1 class="page-title">
+        <span class="lang-zh">語音轉文字</span>
+        <span class="lang-en">Speech to Text</span>
+      </h1>
+      <p class="page-subtitle">
+        <span class="lang-zh">把對方說話即時變成大字，無須擔心聽不清楚</span>
+        <span class="lang-en">Turn spoken words into large live captions instantly</span>
+      </p>
+    </div>
+
+    <div class="segmented-control" role="group" aria-label="識別語言">
+      <button class="seg-btn active" type="button" data-stt-lang="yue-Hant-HK" aria-pressed="true">廣東話</button>
+      <button class="seg-btn" type="button" data-stt-lang="zh-HK" aria-pressed="false">普通話</button>
+      <button class="seg-btn" type="button" data-stt-lang="en-HK" aria-pressed="false">English</button>
+    </div>
+
+    <section class="card" aria-label="語音字幕區">
+      <div id="listening-banner" class="listening-banner" role="status" aria-live="polite">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span id="listening-banner-text">未開始聆聽，按下方按鈕開始。</span>
+      </div>
+
+      <div id="stt-error" class="status-banner error hidden mb-sm" role="alert"></div>
+
+      <label for="speech-textarea" class="field-label">
+        <span class="lang-zh">即時文字顯示</span>
+        <span class="lang-en">Live Captions</span>
+      </label>
+      <textarea id="speech-textarea" class="textarea-control stt-output" readonly
+        placeholder="按下「開始聽講話」後，對方說話會顯示於此…"></textarea>
+
+      <div class="btn-row mt-md">
+        <button id="speech-toggle" class="btn btn-primary" type="button">
+          <span class="lang-zh">開始聽講話</span>
+          <span class="lang-en">Start Listening</span>
+        </button>
+      </div>
+
+      <div class="btn-row mt-sm">
+        <button id="stt-zoom-out" class="btn btn-secondary btn-sm" type="button" aria-label="縮小文字">
+          <span class="lang-zh">字體縮小 A-</span>
+          <span class="lang-en">Smaller A-</span>
+        </button>
+        <button id="stt-zoom-in" class="btn btn-secondary btn-sm" type="button" aria-label="放大文字">
+          <span class="lang-zh">字體放大 A+</span>
+          <span class="lang-en">Larger A+</span>
+        </button>
+        <button id="speech-clear" class="btn btn-secondary btn-sm" type="button">
+          <span class="lang-zh">清除內容</span>
+          <span class="lang-en">Clear</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="大字溝通提示卡">
+      <h2 class="eta-board-title mb-sm">
+        <span class="lang-zh">大字溝通提示卡（點選放大給對方看）</span>
+        <span class="lang-en">Quick Communication Cards (Tap to show full-screen)</span>
+      </h2>
+      <div class="phrase-grid">
+        <button type="button" class="phrase-btn"
+          data-phrase-zh="唔好意思，我聽唔到聲音。請講慢啲，或者寫字俾我睇，多謝幫忙！"
+          data-phrase-en="Excuse me, I am deaf / hard of hearing. Please speak slowly or show me text. Thank you!">
+          <span class="lang-zh">「唔好意思，我聽唔到，請講慢啲或寫字俾我睇」</span>
+          <span class="lang-en">"Excuse me, I am deaf. Please speak slowly or write it down."</span>
+        </button>
+        <button type="button" class="phrase-btn"
+          data-phrase-zh="司機唔該，有落！麻煩下一站停車，多謝！"
+          data-phrase-en="Driver, next stop please! Thank you!">
+          <span class="lang-zh">「司機唔該，有落！麻煩下一站停車」</span>
+          <span class="lang-en">"Driver, next stop please!"</span>
+        </button>
+        <button type="button" class="phrase-btn"
+          data-phrase-zh="請問呢架車去唔去港鐵站？多謝幫忙！"
+          data-phrase-en="Does this bus / minibus go to the MTR station? Thank you!">
+          <span class="lang-zh">「請問呢架車去唔去港鐵站？」</span>
+          <span class="lang-en">"Does this vehicle go to the MTR station?"</span>
+        </button>
+        <button type="button" class="phrase-btn"
+          data-phrase-zh="唔好意思，請問最近嘅升降機或者無障礙出口喺邊？"
+          data-phrase-en="Excuse me, where is the nearest lift or step-free exit?">
+          <span class="lang-zh">「請問最近嘅升降機喺邊？」</span>
+          <span class="lang-en">"Where is the nearest lift / elevator?"</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <div id="big-card-overlay" class="big-card-overlay" role="dialog" aria-modal="true" aria-label="全螢幕大字提示卡">
+    <div id="big-card-text" class="big-card-text"></div>
+    <button id="big-card-close" type="button" class="btn btn-primary btn-block">
+      <span class="lang-zh">關閉大字卡</span>
+      <span class="lang-en">Close Full-Screen Card</span>
+    </button>
+  </div>
+
+  <nav class="bottom-nav" aria-label="主導覽列">
+    <div class="bottom-nav-inner">
+      <button id="nav-home" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5"/>
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+        </svg>
+        <span><span class="lang-zh">主頁</span><span class="lang-en">Home</span></span>
       </button>
-      <button id="nav-transport" class="nav-btn" aria-label="交通">
-        <svg width="24px" height="24px" viewBox="0 0 24 24" stroke-width="1.5" fill="none" xmlns="http://www.w3.org/2000/svg" color="currentColor"><path d="M7 16.01L7.01 15.9989" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M17 16.01L17.01 15.9989" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M3 12H21V19C21 19.5523 20.5523 20 20 20H4C3.44772 20 3 19.5523 3 19V12Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M21 8V6C21 3.79086 19.2091 2 17 2H7C4.79086 2 3 3.79086 3 6V8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7 8L17 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M4.5 20V21.9C4.5 22.2314 4.76863 22.5 5.1 22.5H7.9C8.23137 22.5 8.5 22.2314 8.5 21.9V20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><path d="M15.5 20V21.9C15.5 22.2314 15.7686 22.5 16.1 22.5H18.9C19.2314 22.5 19.5 22.2314 19.5 21.9V20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
+      <button id="nav-transport" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6z"/>
+          <path d="M5 11h14"/>
+          <circle cx="8.5" cy="15" r="1"/>
+          <circle cx="15.5" cy="15" r="1"/>
+        </svg>
+        <span><span class="lang-zh">交通</span><span class="lang-en">Transit</span></span>
       </button>
-      <button id="nav-settings" class="nav-btn" aria-label="設定">
-        <img src="../images/setting-icon.png" alt="設定" class="settings-icon-light" style="height:32px;width:32px;object-fit:contain;" />
-        <img src="../images/settings-icon-dark.png" alt="設定" class="settings-icon-dark" style="height:32px;width:32px;object-fit:contain;" />
+      <button id="nav-stt" class="nav-btn active" type="button" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="2" width="6" height="12" rx="3"/>
+          <path d="M5 10a7 7 0 0 0 14 0"/>
+          <path d="M12 17v5"/>
+        </svg>
+        <span><span class="lang-zh">語音</span><span class="lang-en">Speech</span></span>
+      </button>
+      <button id="nav-settings" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span><span class="lang-zh">設定</span><span class="lang-en">Settings</span></span>
       </button>
     </div>
-    <label for="speech-textarea">
-      <span class="lang-zh">語音文字輸出</span>
-      <span class="lang-en">Speech Output</span>
-    </label>
-    <textarea id="speech-textarea" rows="4" readonly placeholder="語音轉文字結果會顯示於此..." style="font-size:1.25rem; padding:0.8rem;"></textarea>
-    <button id="speech-toggle" class="large-button">
-      <span class="lang-zh">開始聽講話</span>
-      <span class="lang-en">Start Listening</span>
-    </button>
-    <button id="btn-back-to-index" class="large-button" style="margin-top: 2.3rem;" onclick="window.location.href='/'">
-      <span class="lang-zh">返回主頁</span>
-      <span class="lang-en">Back to Home</span>
-    </button>
-  </main>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="firebase.js"></script>
-  <script src="prefs.js"></script>
+  </nav>
+
   <script src="script.js"></script>
 </body>
 </html>

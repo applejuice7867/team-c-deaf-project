@@ -1,210 +1,186 @@
 <!DOCTYPE html>
-<html lang="">
+<html lang="zh-HK">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Login / 登入</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="登入或註冊帳戶以雲端同步您的語言、字體大小及主題設定。" />
+  <meta name="theme-color" content="#d95f0e" />
+  <title>登入或註冊 | Login - HK Deaf Elderly Transit Aid</title>
   <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="images/icon-192.png" />
+  <script src="prefs.js"></script>
 </head>
-<body>
-  <main>
-    <h1>
-      <span class="lang-zh">登入或註冊</span>
-      <span class="lang-en">Login or Sign Up</span>
-    </h1>
+<body class="lang-zh-HK">
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="top-bar-left">
+        <a href="settings.html" class="back-icon-btn">
+          ← <span class="lang-zh">設定</span><span class="lang-en">Settings</span>
+        </a>
+      </div>
+      <div class="top-bar-actions">
+        <button id="quick-font-toggle" class="pill-control" type="button" aria-label="調整字體大小">A+</button>
+        <button id="quick-lang-toggle" class="pill-control" type="button" aria-label="切換語言">EN</button>
+      </div>
+    </div>
+  </header>
 
-    <div style="text-align:left;max-width:420px;margin:0 auto;width:100%;">
-      <label for="email-input">
-        <span class="lang-zh">電郵</span>
-        <span class="lang-en">Email</span>
-      </label>
-      <input id="email-input" type="text" placeholder="email@example.com" />
+  <main class="app-main">
+    <div class="page-header">
+      <h1 class="page-title">
+        <span class="lang-zh">登入或註冊</span>
+        <span class="lang-en">Login or Sign Up</span>
+      </h1>
+      <p class="page-subtitle">
+        <span class="lang-zh">登入為選用功能，可跨裝置同步您的字體及語言設定</span>
+        <span class="lang-en">Optional sign-in to sync your text size and language across devices</span>
+      </p>
+    </div>
 
-      <label for="password-input">
-        <span class="lang-zh">密碼</span>
-        <span class="lang-en">Password</span>
-      </label>
-      <input id="password-input" type="password" placeholder="••••••••" />
+    <section class="card">
+      <div class="field-group">
+        <label for="email-input" class="field-label">
+          <span class="lang-zh">電郵地址</span>
+          <span class="lang-en">Email Address</span>
+        </label>
+        <input id="email-input" class="input-control" type="email" autocomplete="email" placeholder="email@example.com" />
+      </div>
 
-      <div style="display:flex;gap:0.6rem;margin-top:0.6rem;">
-        <button id="btn-email-login" class="large-button" style="flex:1;">
+      <div class="field-group">
+        <label for="password-input" class="field-label">
+          <span class="lang-zh">密碼</span>
+          <span class="lang-en">Password</span>
+        </label>
+        <input id="password-input" class="input-control" type="password" autocomplete="current-password" placeholder="••••••••" />
+      </div>
+
+      <div id="auth-error" class="status-banner error hidden mb-sm" role="alert"></div>
+      <div id="auth-success" class="status-banner success hidden mb-sm" role="status"></div>
+
+      <div class="btn-row mt-md">
+        <button id="btn-email-login" class="btn btn-primary" type="button">
           <span class="lang-zh">登入</span>
           <span class="lang-en">Login</span>
         </button>
-        <button id="btn-email-signup" class="large-button" style="flex:1;">
+        <button id="btn-email-signup" class="btn btn-secondary" type="button">
           <span class="lang-zh">註冊</span>
           <span class="lang-en">Sign Up</span>
         </button>
       </div>
 
-      <div style="text-align:center;margin:1rem 0;">
-        <span class="lang-zh">或</span>
-        <span class="lang-en">or</span>
-      </div>
-
-      <button id="btn-email-link" class="large-button" style="width:100%;">
-        <span class="lang-zh">以電郵連結登入</span>
-        <span class="lang-en">Sign in with Email Link</span>
-      </button>
-
-      <div style="text-align:center;margin:0.6rem 0;">
-        <small>
-          <span class="lang-zh">我們會把登入連結寄到你的電郵。</span>
-          <span class="lang-en">We'll send a sign-in link to your email.</span>
-        </small>
-      </div>
-
-      <div style="text-align:center;margin:1rem 0;">
-        <span class="lang-zh">或</span>
-        <span class="lang-en">or</span>
-      </div>
-
-      <button id="btn-google" class="large-button" style="width:100%;">
-        <span class="lang-zh">以 Google 登入</span>
+      <button id="btn-google" class="btn btn-secondary btn-block mt-sm" type="button">
+        <span class="lang-zh">以 Google 帳戶登入</span>
         <span class="lang-en">Sign in with Google</span>
       </button>
-
-      <div id="auth-error" style="color:red;font-weight:bold;margin-top:0.8rem;display:none;"></div>
-      <div id="auth-success" style="color:green;font-weight:bold;margin-top:0.8rem;display:none;"></div>
-
-      <button id="btn-back" class="large-button" style="width:100%;margin-top:1rem;">
-        <span class="lang-zh">返回</span>
-        <span class="lang-en">Back</span>
-      </button>
-    </div>
+    </section>
   </main>
 
-  <div class="bottom-nav">
-    <button id="nav-home" class="nav-btn" aria-label="主頁"><span style="font-size:2rem;">🏠</span></button>
-    <button id="nav-settings" class="nav-btn" aria-label="設定">
-      <img src="../images/setting-icon.png" alt="設定" class="settings-icon-light" style="height:32px;width:32px;object-fit:contain;" />
-      <img src="../images/settings-icon-dark.png" alt="設定" class="settings-icon-dark" style="height:32px;width:32px;object-fit:contain;" />
-    </button>
-  </div>
+  <nav class="bottom-nav" aria-label="主導覽列">
+    <div class="bottom-nav-inner">
+      <button id="nav-home" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5"/>
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+        </svg>
+        <span><span class="lang-zh">主頁</span><span class="lang-en">Home</span></span>
+      </button>
+      <button id="nav-transport" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6z"/>
+          <path d="M5 11h14"/>
+          <circle cx="8.5" cy="15" r="1"/>
+          <circle cx="15.5" cy="15" r="1"/>
+        </svg>
+        <span><span class="lang-zh">交通</span><span class="lang-en">Transit</span></span>
+      </button>
+      <button id="nav-stt" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="2" width="6" height="12" rx="3"/>
+          <path d="M5 10a7 7 0 0 0 14 0"/>
+          <path d="M12 17v5"/>
+        </svg>
+        <span><span class="lang-zh">語音</span><span class="lang-en">Speech</span></span>
+      </button>
+      <button id="nav-settings" class="nav-btn active" type="button" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span><span class="lang-zh">設定</span><span class="lang-en">Settings</span></span>
+      </button>
+    </div>
+  </nav>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="firebase.js"></script>
-  <script src="prefs.js"></script>
+  <script src="script.js"></script>
   <script>
-    document.addEventListener('DOMContentLoaded', async function() {
-      const lang = localStorage.getItem('lang') || 'zh-HK';
-      document.body.classList.remove('lang-zh-HK', 'lang-en');
-      document.body.classList.add(lang === 'en' ? 'lang-en' : 'lang-zh-HK');
-
+    document.addEventListener('DOMContentLoaded', function () {
       const emailEl = document.getElementById('email-input');
       const pwEl = document.getElementById('password-input');
-      const btnLogin = document.getElementById('btn-email-login');
-      const btnSignup = document.getElementById('btn-email-signup');
-      const btnEmailLink = document.getElementById('btn-email-link');
-      const btnGoogle = document.getElementById('btn-google');
-      const backBtn = document.getElementById('btn-back');
       const errEl = document.getElementById('auth-error');
       const okEl = document.getElementById('auth-success');
+      const isEn = () => window.AppPrefs && window.AppPrefs.getLang() === 'en';
 
-      function showError(msg) {
-        errEl.style.display = 'block';
-        okEl.style.display = 'none';
+      function showErr(msg) {
         errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+        okEl.classList.add('hidden');
       }
       function showOk(msg) {
-        okEl.style.display = 'block';
-        errEl.style.display = 'none';
         okEl.textContent = msg;
+        okEl.classList.remove('hidden');
+        errEl.classList.add('hidden');
       }
       function ensureFirebase() {
         if (!window.firebaseReady || !window.auth) {
-          showError(lang === 'en' ? 'Firebase not ready. Please retry.' : 'Firebase 未就緒，請稍後重試。');
+          showErr(isEn() ? 'Cloud sign-in is unavailable offline.' : '離線狀態下無法使用雲端登入。');
           return false;
         }
         return true;
       }
 
-      // Complete email link sign-in if this is an incoming link
-      try {
-        if (ensureFirebase()) {
-          if (window.auth.isSignInWithEmailLink(window.location.href)) {
-            let email = window.localStorage.getItem('emailForSignIn');
-            if (!email) {
-              email = window.prompt(lang === 'en' ? 'Please confirm your email' : '請輸入你的電郵');
-            }
-            if (email) {
-              await window.auth.signInWithEmailLink(email, window.location.href);
-              window.localStorage.removeItem('emailForSignIn');
-              localStorage.setItem('authModalDismissed', '1');
-              showOk(lang === 'en' ? 'Signed in!' : '登入成功！');
-              setTimeout(() => window.location.href = '/settings.html', 800);
-              return;
-            }
-          }
-        }
-      } catch (e) {
-        console.warn('Email link completion failed', e);
-      }
-
-      btnLogin.addEventListener('click', async function() {
+      document.getElementById('btn-email-login').addEventListener('click', async () => {
         if (!ensureFirebase()) return;
         const email = emailEl.value.trim();
         const pw = pwEl.value;
-        if (!email || !pw) return showError(lang === 'en' ? 'Email and password required.' : '請輸入電郵與密碼。');
+        if (!email || !pw) return showErr(isEn() ? 'Please enter email and password.' : '請輸入電郵及密碼。');
         try {
           await window.auth.signInWithEmailAndPassword(email, pw);
-          localStorage.setItem('authModalDismissed', '1');
-          showOk(lang === 'en' ? 'Signed in!' : '登入成功！');
-          setTimeout(() => window.location.href = '/settings.html', 800);
+          showOk(isEn() ? 'Signed in!' : '登入成功！');
+          setTimeout(() => (window.location.href = 'settings.html'), 700);
         } catch (e) {
-          showError(e && e.message ? e.message : 'Login failed');
+          showErr((e && e.message) || 'Login failed');
         }
       });
 
-      btnSignup.addEventListener('click', async function() {
+      document.getElementById('btn-email-signup').addEventListener('click', async () => {
         if (!ensureFirebase()) return;
         const email = emailEl.value.trim();
         const pw = pwEl.value;
-        if (!email || !pw) return showError(lang === 'en' ? 'Email and password required.' : '請輸入電郵與密碼。');
+        if (!email || !pw) return showErr(isEn() ? 'Please enter email and password.' : '請輸入電郵及密碼。');
         try {
           await window.auth.createUserWithEmailAndPassword(email, pw);
-          localStorage.setItem('authModalDismissed', '1');
-          showOk(lang === 'en' ? 'Account created!' : '帳戶已建立！');
-          setTimeout(() => window.location.href = '/settings.html', 800);
+          showOk(isEn() ? 'Account created!' : '帳戶已建立！');
+          setTimeout(() => (window.location.href = 'settings.html'), 700);
         } catch (e) {
-          showError(e && e.message ? e.message : 'Signup failed');
+          showErr((e && e.message) || 'Signup failed');
         }
       });
 
-      btnEmailLink.addEventListener('click', async function() {
-        if (!ensureFirebase()) return;
-        const email = emailEl.value.trim();
-        if (!email) return showError(lang === 'en' ? 'Please enter your email.' : '請輸入你的電郵。');
-        try {
-          const actionCodeSettings = {
-            url: window.location.origin + '/login.html',
-            handleCodeInApp: true
-          };
-          await window.auth.sendSignInLinkToEmail(email, actionCodeSettings);
-          window.localStorage.setItem('emailForSignIn', email);
-          showOk(lang === 'en' ? 'Email link sent! Check your inbox.' : '登入連結已寄出，請檢查電郵。');
-        } catch (e) {
-          showError(e && e.message ? e.message : 'Failed to send email link');
-        }
-      });
-
-      btnGoogle.addEventListener('click', async function() {
+      document.getElementById('btn-google').addEventListener('click', async () => {
         if (!ensureFirebase()) return;
         try {
           const provider = new firebase.auth.GoogleAuthProvider();
           await window.auth.signInWithPopup(provider);
-          localStorage.setItem('authModalDismissed', '1');
-          showOk(lang === 'en' ? 'Signed in with Google!' : '已使用 Google 登入！');
-          setTimeout(() => window.location.href = '/settings.html', 800);
+          showOk(isEn() ? 'Signed in with Google!' : '已以 Google 登入！');
+          setTimeout(() => (window.location.href = 'settings.html'), 700);
         } catch (e) {
-          showError(e && e.message ? e.message : 'Google sign-in failed');
+          showErr((e && e.message) || 'Google sign-in failed');
         }
-      });
-
-      backBtn.addEventListener('click', function() {
-        window.history.length > 1 ? window.history.back() : window.location.href = '/';
       });
     });
   </script>

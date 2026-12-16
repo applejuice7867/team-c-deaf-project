@@ -1,78 +1,136 @@
 <!DOCTYPE html>
-<html lang="">
+<html lang="zh-HK">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>專線小巴資訊 / Minibus Info</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="香港運輸署專線小巴（綠色小巴）即時到站時間查詢，覆蓋港島、九龍及新界路線。" />
+  <meta name="theme-color" content="#d95f0e" />
+  <title>專線小巴到站查詢 | Green Minibus Live ETA</title>
   <link rel="stylesheet" href="style.css" />
-  <script>
-    (function() {
-      document.addEventListener('DOMContentLoaded', function() {
-        const lang = localStorage.getItem('lang') || 'zh-HK';
-        document.body.classList.remove('lang-zh-HK', 'lang-en');
-        document.body.classList.add(lang === 'en' ? 'lang-en' : 'lang-zh-HK');
-      });
-    })();
-  </script>
-</head>
-<body>
-  <main>
-    <h1>
-      <span class="lang-zh">專線小巴</span>
-      <span class="lang-en">Minibus</span>
-    </h1>
-    <p>
-      <span class="lang-zh">請輸入專線小巴站牌編號以查詢即時抵達時間。</span>
-      <span class="lang-en">Please enter the minibus stop code to check real-time arrival.</span>
-    </p>
-    <label for="stop-id-input">
-      <span class="lang-zh">小巴站</span>
-      <span class="lang-en">Minibus Stop</span>
-    </label>
-    <select id="stop-id-input" aria-label="選擇小巴站名稱">
-      <option value=""><span class="lang-zh">請選擇一個站牌</span><span class="lang-en">Please select a stop</span></option>
-      <option value="20003337"><span class="lang-zh">旺角</span><span class="lang-en">Mong Kok</span></option>
-      <option value="tsim_sha_tsui"><span class="lang-zh">尖沙咀</span><span class="lang-en">Tsim Sha Tsui</span></option>
-      <option value="central"><span class="lang-zh">中環</span><span class="lang-en">Central</span></option>
-      <option value="causeway_bay"><span class="lang-zh">銅鑼灣</span><span class="lang-en">Causeway Bay</span></option>
-      <option value="shatin"><span class="lang-zh">沙田</span><span class="lang-en">Sha Tin</span></option>
-      <option value="dummy_stop_1"><span class="lang-zh">堅尼地城站</span><span class="lang-en">Kennedy Town</span></option>
-      <option value="dummy_stop_2"><span class="lang-zh">數碼港公共運輸交匯處</span><span class="lang-en">Cyberport PTI</span></option>
-      <option value="dummy_stop_3"><span class="lang-zh">貝璐道</span><span class="lang-en">Belcher's Street</span></option>
-    </select>
-    <button id="fetch-schedule" class="large-button" disabled>
-      <span class="lang-zh">查詢時間表</span>
-      <span class="lang-en">Fetch Schedule</span>
-    </button>
-    <div id="loading" style="display:none;">
-      <span class="lang-zh">載入中…</span>
-      <span class="lang-en">Loading…</span>
-    </div>
-    <div id="error" style="display:none;color:red;font-weight:bold;"></div>
-    <div id="schedule-list"></div>
-    <button id="btn-home" class="large-button" style="margin-top: 2.3rem;">
-      <span class="lang-zh">返回</span>
-      <span class="lang-en">Back</span>
-    </button>
-  </main>
-  <div class="bottom-nav">
-    <button id="nav-home" class="nav-btn" aria-label="主頁">
-      <svg width="24px" height="24px" viewBox="0 0 24 24" stroke-width="1.5" fill="none" xmlns="http://www.w3.org/2000/svg" color="currentColor"><path d="M2 8L11.7317 3.13416C11.9006 3.04971 12.0994 3.04970 12.2683 3.13416L22 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M20 11V19C20 20.1046 19.1046 21 18 21H6C4.89543 21 4 20.1046 4 19V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-    </button>
-    <button id="nav-transport" class="nav-btn" aria-label="交通">
-      <svg width="24px" height="24px" viewBox="0 0 24 24" stroke-width="1.5" fill="none" xmlns="http://www.w3.org/2000/svg" color="currentColor"><path d="M7 16.01L7.01 15.9989" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M17 16.01L17.01 15.9989" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M3 12H21V19C21 19.5523 20.5523 20 20 20H4C3.44772 20 3 19.5523 3 19V12Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M21 8V6C21 3.79086 19.2091 2 17 2H7C4.79086 2 3 3.79086 3 6V8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7 8L17 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M4.5 20V21.9C4.5 22.2314 4.76863 22.5 5.1 22.5H7.9C8.23137 22.5 8.5 22.2314 8.5 21.9V20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><path d="M15.5 20V21.9C15.5 22.2314 15.7686 22.5 16.1 22.5H18.9C19.2314 22.5 19.5 22.2314 19.5 21.9V20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
-    </button>
-    <button id="nav-settings" class="nav-btn" aria-label="設定">
-      <img src="../images/setting-icon.png" alt="設定" class="settings-icon-light" style="height:32px;width:32px;object-fit:contain;" />
-      <img src="../images/settings-icon-dark.png" alt="設定" class="settings-icon-dark" style="height:32px;width:32px;object-fit:contain;" />
-    </button>
-  </div>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="firebase.js"></script>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="images/icon-192.png" />
   <script src="prefs.js"></script>
+</head>
+<body class="lang-zh-HK">
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="top-bar-left">
+        <a href="transport.html" class="back-icon-btn">
+          ← <span class="lang-zh">交通</span><span class="lang-en">Transit</span>
+        </a>
+      </div>
+      <div class="top-bar-actions">
+        <button id="quick-font-toggle" class="pill-control" type="button" aria-label="調整字體大小">A+</button>
+        <button id="quick-lang-toggle" class="pill-control" type="button" aria-label="切換語言">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div class="page-header">
+      <h1 class="page-title">
+        <span class="lang-zh">專線小巴即時到站</span>
+        <span class="lang-en">Green Minibus Live ETA</span>
+      </h1>
+      <p class="page-subtitle">
+        <span class="lang-zh">選擇地區與路線，即可查看各站即時到站預報</span>
+        <span class="lang-en">Pick a region and route number for real-time minibus ETAs</span>
+      </p>
+    </div>
+
+    <div class="segmented-control" role="group" aria-label="選擇地區">
+      <button class="seg-btn active" type="button" data-gmb-region="HKI" aria-pressed="true">
+        <span class="lang-zh">港島</span>
+        <span class="lang-en">HK Island</span>
+      </button>
+      <button class="seg-btn" type="button" data-gmb-region="KLN" aria-pressed="false">
+        <span class="lang-zh">九龍</span>
+        <span class="lang-en">Kowloon</span>
+      </button>
+      <button class="seg-btn" type="button" data-gmb-region="NT" aria-pressed="false">
+        <span class="lang-zh">新界</span>
+        <span class="lang-en">New Terr.</span>
+      </button>
+    </div>
+
+    <section class="card" aria-label="搜尋小巴路線">
+      <div class="field-group">
+        <label for="gmb-route-input" class="field-label">
+          <span class="lang-zh">1. 搜尋或點選小巴路線編號</span>
+          <span class="lang-en">1. Filter or Tap Minibus Route</span>
+        </label>
+        <input id="gmb-route-input" class="input-control" type="text" autocomplete="off"
+          placeholder="例如 1 / 12 / 54M / 803..." />
+      </div>
+      <div id="gmb-route-chips" class="chip-grid mt-sm"></div>
+    </section>
+
+    <div id="loading" class="status-banner loading hidden" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>
+        <span class="lang-zh">正在讀取專線小巴資料…</span>
+        <span class="lang-en">Loading Green Minibus data…</span>
+      </span>
+    </div>
+
+    <div id="error" class="status-banner error hidden" role="alert"></div>
+
+    <section id="gmb-direction-card" class="card hidden" aria-label="選擇行車方向">
+      <span class="field-label">
+        <span class="lang-zh">2. 選擇行車方向</span>
+        <span class="lang-en">2. Select Direction</span>
+      </span>
+      <div id="gmb-direction-list" class="route-results-list mt-sm"></div>
+    </section>
+
+    <section id="gmb-stops-card" class="card hidden" aria-label="選擇小巴站">
+      <span class="field-label">
+        <span class="lang-zh">3. 點選您所在的小巴站</span>
+        <span class="lang-en">3. Tap Your Minibus Stop</span>
+      </span>
+      <div id="gmb-stop-list" class="stop-list mt-sm"></div>
+    </section>
+
+    <section id="gmb-eta-board" class="eta-board hidden" aria-live="polite"></section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="主導覽列">
+    <div class="bottom-nav-inner">
+      <button id="nav-home" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5"/>
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+        </svg>
+        <span><span class="lang-zh">主頁</span><span class="lang-en">Home</span></span>
+      </button>
+      <button id="nav-transport" class="nav-btn active" type="button" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6z"/>
+          <path d="M5 11h14"/>
+          <circle cx="8.5" cy="15" r="1"/>
+          <circle cx="15.5" cy="15" r="1"/>
+        </svg>
+        <span><span class="lang-zh">交通</span><span class="lang-en">Transit</span></span>
+      </button>
+      <button id="nav-stt" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="2" width="6" height="12" rx="3"/>
+          <path d="M5 10a7 7 0 0 0 14 0"/>
+          <path d="M12 17v5"/>
+        </svg>
+        <span><span class="lang-zh">語音</span><span class="lang-en">Speech</span></span>
+      </button>
+      <button id="nav-settings" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span><span class="lang-zh">設定</span><span class="lang-en">Settings</span></span>
+      </button>
+    </div>
+  </nav>
+
+  <script src="hk-transit-api.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
-

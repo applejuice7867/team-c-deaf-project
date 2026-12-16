@@ -1,0 +1,48 @@
+{
+  "name": "HK Deaf Elderly Transit Aid",
+  "short_name": "Transit Aid",
+  "description": "Elderly-friendly Hong Kong public transport arrival times (MTR, KMB, Citybus, Green Minibus) and Cantonese Speech-to-Text companion",
+  "lang": "zh-HK",
+  "dir": "ltr",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#faf7f2",
+  "theme_color": "#d95f0e",
+  "categories": ["navigation", "accessibility", "travel"],
+  "icons": [
+    {
+      "src": "images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "MTR Live Trains",
+      "short_name": "MTR",
+      "description": "Check MTR live arrival times",
+      "url": "/mtr.html"
+    },
+    {
+      "name": "Bus Live ETA",
+      "short_name": "Bus",
+      "description": "Check KMB & Citybus arrivals",
+      "url": "/bus.html"
+    },
+    {
+      "name": "Speech to Text",
+      "short_name": "STT",
+      "description": "Open Cantonese Speech-to-Text",
+      "url": "/stt.html"
+    }
+  ]
+}
